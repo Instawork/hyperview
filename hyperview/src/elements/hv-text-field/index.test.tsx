@@ -47,7 +47,7 @@ describe('HvTextField', () => {
         <screen>
           <body>
             <form>
-              <text-field id="clock-in-code-textbox" name="code" mask="9999">
+              <text-field id="code-input" name="code" mask="9999">
                 <behavior trigger="submit" action="replace" href="/submit" />
               </text-field>
             </form>
@@ -55,6 +55,7 @@ describe('HvTextField', () => {
         </screen>
       </doc>
     `;
+    const input = () => screen.getByTestId('code-input');
     let doc: ReturnType<typeof parse>;
     let lastUpdatedAction: string | null;
     let lastUpdatedElement: Element | null;
@@ -119,14 +120,11 @@ describe('HvTextField', () => {
 
     it('preserves form value across focus, re-render, change, and blur', async () => {
       const { rerender } = await renderField(currentField());
-      await fireEvent(screen.getByTestId('clock-in-code-textbox'), 'focus');
+      await fireEvent(input(), 'focus');
       await rerenderField(rerender, currentField());
-      await fireEvent.changeText(
-        screen.getByTestId('clock-in-code-textbox'),
-        '0000',
-      );
+      await fireEvent.changeText(input(), '0000');
       await rerenderField(rerender, currentField());
-      await fireEvent(screen.getByTestId('clock-in-code-textbox'), 'blur');
+      await fireEvent(input(), 'blur');
       expect(HvTextField.getFormInputValues(currentField())).toEqual([
         ['code', '0000'],
       ]);
@@ -134,43 +132,31 @@ describe('HvTextField', () => {
 
     it('preserves form value when typing and blurring before re-render', async () => {
       await renderField(currentField());
-      await fireEvent(screen.getByTestId('clock-in-code-textbox'), 'focus');
-      await fireEvent.changeText(
-        screen.getByTestId('clock-in-code-textbox'),
-        '0000',
-      );
-      await fireEvent(screen.getByTestId('clock-in-code-textbox'), 'blur');
+      await fireEvent(input(), 'focus');
+      await fireEvent.changeText(input(), '0000');
+      await fireEvent(input(), 'blur');
       expect(HvTextField.getFormInputValues(currentField())).toEqual([
         ['code', '0000'],
       ]);
     });
 
-    it('keeps the attached element if a stale detached render commits late', async () => {
+    it('keeps typing on the attached element after a stale render commits late', async () => {
       const { rerender } = await renderField(currentField());
-      await fireEvent(screen.getByTestId('clock-in-code-textbox'), 'focus');
+      await fireEvent(input(), 'focus');
       const staleFocusElement = currentField();
-      await fireEvent.changeText(
-        screen.getByTestId('clock-in-code-textbox'),
-        '0000',
-      );
+      await fireEvent.changeText(input(), '0000');
       await rerenderField(rerender, staleFocusElement);
-      await fireEvent(screen.getByTestId('clock-in-code-textbox'), 'blur');
+      await fireEvent.changeText(input(), '1111');
       expect(HvTextField.getFormInputValues(currentField())).toEqual([
-        ['code', '0000'],
+        ['code', '1111'],
       ]);
     });
 
     it('submits using the latest attached element before re-render', async () => {
       await renderField(currentField());
-      await fireEvent(screen.getByTestId('clock-in-code-textbox'), 'focus');
-      await fireEvent.changeText(
-        screen.getByTestId('clock-in-code-textbox'),
-        '0000',
-      );
-      await fireEvent(
-        screen.getByTestId('clock-in-code-textbox'),
-        'submitEditing',
-      );
+      await fireEvent(input(), 'focus');
+      await fireEvent.changeText(input(), '0000');
+      await fireEvent(input(), 'submitEditing');
       expect(lastUpdatedAction).toBe('replace');
       expect(lastUpdatedElement).not.toBeNull();
       expect(
