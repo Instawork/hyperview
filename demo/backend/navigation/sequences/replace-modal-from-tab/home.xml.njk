@@ -1,0 +1,20 @@
+---
+permalink: "/navigation/sequences/replace-modal-from-tab/home.xml"
+hv_title: "Modal replacement"
+hv_button_behavior: "back"
+---
+{% extends 'templates/scrollview.xml.njk' %}
+{% from 'macros/description/index.xml.njk' import description %}
+{% from 'macros/button/index.xml.njk' import button %}
+
+{% block content %}
+  {{ description('This page is inside a tab. Tap “Open replacement modal”.') }}
+  {{ description('“Redirecting” should immediately become “Replacement modal” without returning here.') }}
+  {{ description('Push its detail screen, then close the flow. You should return directly to this page.') }}
+  {% call button('Open replacement modal') -%}
+    <behavior
+      action="new"
+      href="/hyperview/public/navigation/sequences/replace-modal-from-tab/proxy.xml"
+    />
+  {%- endcall %}
+{% endblock %}

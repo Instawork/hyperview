@@ -1,0 +1,19 @@
+---
+permalink: "/navigation/sequences/replace-modal-from-tab/destination.xml"
+hv_title: "Replacement modal"
+hv_button_behavior: "close"
+---
+{% extends 'templates/scrollview.xml.njk' %}
+{% from 'macros/description/index.xml.njk' import description %}
+{% from 'macros/button/index.xml.njk' import button %}
+
+{% block content %}
+  {{ description('“Redirecting” was replaced successfully and should no longer be in the navigation history.') }}
+  {{ description('Tap “Push detail” to add another screen to this modal.') }}
+  {% call button('Push detail') -%}
+    <behavior
+      action="push"
+      href="/hyperview/public/navigation/sequences/replace-modal-from-tab/detail.xml"
+    />
+  {%- endcall %}
+{% endblock %}

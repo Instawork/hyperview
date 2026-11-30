@@ -290,7 +290,11 @@ export type RouteParams = {
   delay?: number;
   id?: string;
   isModal?: boolean;
+  isModalHost?: boolean;
+  modalHostRouteKeyPath?: string[];
+  modalHostRouteName?: string;
   needsSubStack?: boolean;
+  parentModalHostRouteName?: string;
   preloadScreen?: number | null;
   ownerRouteKey?: string;
   routeId?: string;
