@@ -17,9 +17,7 @@ import debounce from 'lodash/debounce';
 const HvTextField = (props: HvComponentProps) => {
   const elementRef = useRef<Element>(props.element);
   useEffect(() => {
-    if (props.element.parentNode || !elementRef.current.parentNode) {
-      elementRef.current = props.element;
-    }
+    elementRef.current = props.element;
   }, [props.element]);
 
   if (props.element.getAttribute('hide') === 'true') {

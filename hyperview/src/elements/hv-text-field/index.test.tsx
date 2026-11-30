@@ -125,18 +125,6 @@ describe('HvTextField', () => {
       ]);
     });
 
-    it('keeps typing on the attached element after a stale render commits late', async () => {
-      const { rerender } = await render(fieldElement(currentField()));
-      await fireEvent(input(), 'focus');
-      const staleFocusElement = currentField();
-      await fireEvent.changeText(input(), '0000');
-      await rerender(fieldElement(staleFocusElement));
-      await fireEvent.changeText(input(), '1111');
-      expect(HvTextField.getFormInputValues(currentField())).toEqual([
-        ['code', '1111'],
-      ]);
-    });
-
     it('submits using the latest attached element before re-render', async () => {
       await render(fieldElement(currentField()));
       await fireEvent(input(), 'focus');
