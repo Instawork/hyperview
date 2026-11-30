@@ -1,0 +1,18 @@
+---
+permalink: "/navigation/sequences/replace-modal-from-tab/index.xml"
+tags: "Navigation/Scenarios"
+hv_title: "Replace modal from tab"
+hv_button_behavior: "back"
+---
+<doc xmlns="https://hyperview.org/hyperview">
+  <navigator id="sequence-replace-modal-stack" type="stack">
+    <nav-route id="sequence-replace-modal-tabs">
+      <navigator id="sequence-replace-modal-tabs-navigator" type="tab">
+        <nav-route
+          id="sequence-replace-modal-home"
+          href="/hyperview/public/navigation/sequences/replace-modal-from-tab/home.xml"
+        />
+      </navigator>
+    </nav-route>
+  </navigator>
+</doc>

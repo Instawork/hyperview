@@ -1,0 +1,16 @@
+---
+permalink: "/navigation/sequences/replace-modal-from-tab/detail.xml"
+hv_title: "Pushed detail"
+hv_button_behavior: "back"
+---
+{% extends 'templates/scrollview.xml.njk' %}
+{% from 'macros/description/index.xml.njk' import description %}
+{% from 'macros/button/index.xml.njk' import button %}
+
+{% block content %}
+  {{ description('Tap “Close flow” to close this screen and “Replacement modal”.') }}
+  {{ description('You should return directly to “Modal replacement”.') }}
+  {% call button('Close flow') -%}
+    <behavior action="close" />
+  {%- endcall %}
+{% endblock %}
