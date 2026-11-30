@@ -85,30 +85,15 @@ describe('HvTextField', () => {
         LOCAL_NAME.TEXT_FIELD,
       )[0];
 
-    const renderField = (element: Element) => {
+    const fieldElement = (element: Element) => {
       const dummyProps = getDummyHvProps();
-      return render(
+      return (
         <HvTextField
           element={element}
           onUpdate={swapOnUpdate}
           options={dummyProps.options}
           stylesheets={dummyProps.stylesheets}
-        />,
-      );
-    };
-
-    const rerenderField = (
-      rerender: Awaited<ReturnType<typeof renderField>>['rerender'],
-      element: Element,
-    ) => {
-      const dummyProps = getDummyHvProps();
-      return rerender(
-        <HvTextField
-          element={element}
-          onUpdate={swapOnUpdate}
-          options={dummyProps.options}
-          stylesheets={dummyProps.stylesheets}
-        />,
+        />
       );
     };
 
@@ -119,11 +104,11 @@ describe('HvTextField', () => {
     });
 
     it('preserves form value across focus, re-render, change, and blur', async () => {
-      const { rerender } = await renderField(currentField());
+      const { rerender } = await render(fieldElement(currentField()));
       await fireEvent(input(), 'focus');
-      await rerenderField(rerender, currentField());
+      await rerender(fieldElement(currentField()));
       await fireEvent.changeText(input(), '0000');
-      await rerenderField(rerender, currentField());
+      await rerender(fieldElement(currentField()));
       await fireEvent(input(), 'blur');
       expect(HvTextField.getFormInputValues(currentField())).toEqual([
         ['code', '0000'],
@@ -131,7 +116,7 @@ describe('HvTextField', () => {
     });
 
     it('preserves form value when typing and blurring before re-render', async () => {
-      await renderField(currentField());
+      await render(fieldElement(currentField()));
       await fireEvent(input(), 'focus');
       await fireEvent.changeText(input(), '0000');
       await fireEvent(input(), 'blur');
@@ -141,11 +126,11 @@ describe('HvTextField', () => {
     });
 
     it('keeps typing on the attached element after a stale render commits late', async () => {
-      const { rerender } = await renderField(currentField());
+      const { rerender } = await render(fieldElement(currentField()));
       await fireEvent(input(), 'focus');
       const staleFocusElement = currentField();
       await fireEvent.changeText(input(), '0000');
-      await rerenderField(rerender, staleFocusElement);
+      await rerender(fieldElement(staleFocusElement));
       await fireEvent.changeText(input(), '1111');
       expect(HvTextField.getFormInputValues(currentField())).toEqual([
         ['code', '1111'],
@@ -153,7 +138,7 @@ describe('HvTextField', () => {
     });
 
     it('submits using the latest attached element before re-render', async () => {
-      await renderField(currentField());
+      await render(fieldElement(currentField()));
       await fireEvent(input(), 'focus');
       await fireEvent.changeText(input(), '0000');
       await fireEvent(input(), 'submitEditing');
