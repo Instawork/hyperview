@@ -17,7 +17,9 @@ import debounce from 'lodash/debounce';
 const HvTextField = (props: HvComponentProps) => {
   const elementRef = useRef<Element>(props.element);
   useEffect(() => {
-    elementRef.current = props.element;
+    if (props.element.parentNode || !elementRef.current.parentNode) {
+      elementRef.current = props.element;
+    }
   }, [props.element]);
 
   if (props.element.getAttribute('hide') === 'true') {
@@ -41,8 +43,10 @@ const HvTextField = (props: HvComponentProps) => {
 
   // Handlers
   const setFocus = (focused: boolean) => {
-    const newElement = props.element.cloneNode(true) as Element;
-    props.onUpdate(null, 'swap', props.element, { newElement });
+    const currentElement = elementRef.current;
+    const newElement = currentElement.cloneNode(true) as Element;
+    props.onUpdate(null, 'swap', currentElement, { newElement });
+    elementRef.current = newElement;
 
     if (focused) {
       Behaviors.trigger('focus', newElement, props.onUpdate);
@@ -73,7 +77,7 @@ const HvTextField = (props: HvComponentProps) => {
   };
 
   const onSubmitEditing = () => {
-    Behaviors.trigger('submit', props.element, props.onUpdate);
+    Behaviors.trigger('submit', elementRef.current, props.onUpdate);
   };
 
   // eslint-disable-next-line react-hooks/rules-of-hooks
