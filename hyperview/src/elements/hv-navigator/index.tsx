@@ -41,7 +41,7 @@ export default function HvNavigator(props: Props) {
   // eslint-disable-next-line react/destructuring-assignment
   const { element, onUpdate, params, routeComponent } = props;
   const behaviorElements = useRef<Element[]>([]);
-  const { navigationComponents } = useHyperview();
+  const { entrypointUrl, navigationComponents } = useHyperview();
   const loadBehaviorElement = useRef<Element | undefined>(undefined);
 
   const onEventDispatch = useCallback(
@@ -118,19 +118,27 @@ export default function HvNavigator(props: Props) {
   /**
    * Logic to determine the nav route id
    */
-  const getId = useCallback((p: RouteParams | undefined) => {
-    if (!p) {
-      throw new NavigatorService.HvNavigatorError('No params found for route');
-    }
-    if (p.id) {
-      if (NavigatorService.isDynamicRoute(p.id)) {
-        // Dynamic routes use their url as id
-        return p.url || p.id;
+  const getId = useCallback(
+    (p: RouteParams | undefined) => {
+      if (!p) {
+        throw new NavigatorService.HvNavigatorError(
+          'No params found for route',
+        );
       }
-      return p.id;
-    }
-    return p.url || undefined;
-  }, []);
+      const url = p.url
+        ? NavigatorService.getUrlFromHref(p.url, entrypointUrl)
+        : undefined;
+      if (p.id) {
+        if (NavigatorService.isDynamicRoute(p.id)) {
+          // Dynamic routes use their url as id
+          return url || p.id;
+        }
+        return p.id;
+      }
+      return url || undefined;
+    },
+    [entrypointUrl],
+  );
 
   /**
    * Encapsulated options for the stack screenOptions
