@@ -2332,10 +2332,8 @@ describe('Hyperview navigation sequences', () => {
   });
 
   test('reuses an open dynamic modal after reload when navigated again with a non-canonical url', async () => {
-    const rawModalUrl =
-      'https://QA.myapp.com/worker_app/permission/location-always/require';
-    const canonicalModalUrl =
-      'https://qa.myapp.com/worker_app/permission/location-always/require';
+    const rawModalUrl = 'https://QA.myapp.com/modal';
+    const canonicalModalUrl = 'https://qa.myapp.com/modal';
     const navigationRef = createNavigationContainerRef<
       Record<string, { url?: string } | undefined>
     >();
@@ -2378,11 +2376,11 @@ describe('Hyperview navigation sequences', () => {
                 <body>
                   <behavior
                     trigger="on-event"
-                    event-name="report-permissions-end"
+                    event-name="reload-modal"
                     action="reload"
                     href="#"
                   />
-                  <text id="permission-sheet">Location services off</text>
+                  <text id="modal-sheet">Modal sheet</text>
                 </body>
               </screen>
             </doc>
@@ -2410,7 +2408,7 @@ describe('Hyperview navigation sequences', () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByTestId('permission-sheet')).toBeOnTheScreen();
+      expect(screen.getByTestId('modal-sheet')).toBeOnTheScreen();
     });
     expect(getRoutes()).toHaveLength(2);
 
@@ -2419,7 +2417,7 @@ describe('Hyperview navigation sequences', () => {
     expect(countModalFetches()).toBe(1);
 
     await act(() => {
-      Events.dispatch('report-permissions-end');
+      Events.dispatch('reload-modal');
     });
 
     await waitFor(() => {

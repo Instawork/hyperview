@@ -230,18 +230,14 @@ describe('HvNavigator dynamic route getId normalization', () => {
   test.each([
     [
       'mixed-case hostname',
-      'https://qa.example.com/permission/location-always/require',
-      'https://QA.example.com/permission/location-always/require',
+      'https://qa.example.com/modal',
+      'https://QA.example.com/modal',
     ],
-    [
-      'relative vs absolute url',
-      '/permission/location-always/require',
-      'https://QA.example.com/permission/location-always/require',
-    ],
+    ['relative vs absolute url', '/modal', 'https://QA.example.com/modal'],
     [
       'explicit default port',
-      'https://example.com:443/permission/location-always/require',
-      'https://example.com/permission/location-always/require',
+      'https://example.com:443/modal',
+      'https://example.com/modal',
     ],
   ])(
     'deduplicates modal navigations with equivalent urls (%s)',
