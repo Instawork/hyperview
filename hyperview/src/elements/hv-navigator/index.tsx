@@ -125,17 +125,14 @@ export default function HvNavigator(props: Props) {
           'No params found for route',
         );
       }
+      if (p.id && !NavigatorService.isDynamicRoute(p.id)) {
+        return p.id;
+      }
+      // Dynamic routes use their url as id
       const url = p.url
         ? NavigatorService.getUrlFromHref(p.url, entrypointUrl)
         : undefined;
-      if (p.id) {
-        if (NavigatorService.isDynamicRoute(p.id)) {
-          // Dynamic routes use their url as id
-          return url || p.id;
-        }
-        return p.id;
-      }
-      return url || undefined;
+      return url || p.id || undefined;
     },
     [entrypointUrl],
   );
