@@ -2332,8 +2332,8 @@ describe('Hyperview navigation sequences', () => {
   });
 
   test('reuses an open dynamic modal after reload when navigated again with a non-canonical url', async () => {
-    const rawModalUrl = 'https://QA.myapp.com/modal';
-    const canonicalModalUrl = 'https://qa.myapp.com/modal';
+    const rawModalUrl = 'https://Foo.myapp.com/modal';
+    const canonicalModalUrl = 'https://foo.myapp.com/modal';
     const navigationRef = createNavigationContainerRef<
       Record<string, { url?: string } | undefined>
     >();
@@ -2347,17 +2347,17 @@ describe('Hyperview navigation sequences', () => {
     const mockFetch = jest.fn(
       fetchFactory([
         [
-          'https://qa.myapp.com/app',
+          'https://foo.myapp.com/app',
           `
             <doc xmlns="https://hyperview.org/hyperview">
               <navigator id="root" type="stack">
-                <nav-route id="home" href="https://QA.myapp.com/home" />
+                <nav-route id="home" href="https://Foo.myapp.com/home" />
               </navigator>
             </doc>
           `,
         ],
         [
-          'https://qa.myapp.com/home',
+          'https://foo.myapp.com/home',
           `
             <doc xmlns="https://hyperview.org/hyperview">
               <screen>
@@ -2392,7 +2392,7 @@ describe('Hyperview navigation sequences', () => {
     await render(
       <NavigationContainer ref={navigationRef}>
         <Hyperview
-          entrypointUrl="https://QA.myapp.com/app"
+          entrypointUrl="https://Foo.myapp.com/app"
           fetch={mockFetch}
           formatDate={formatDate}
         />

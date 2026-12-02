@@ -220,7 +220,7 @@ describe('HvNavigator load behaviors', () => {
 
 describe('HvNavigator dynamic route getId normalization', () => {
   const hyperviewContextValue = ({
-    entrypointUrl: 'https://QA.example.com/app',
+    entrypointUrl: 'https://Foo.example.com/app',
     navigationComponents: {},
   } as unknown) as React.ContextType<typeof HyperviewContext>;
   const hvDocContextValue = ({
@@ -230,10 +230,10 @@ describe('HvNavigator dynamic route getId normalization', () => {
   test.each([
     [
       'mixed-case hostname',
-      'https://qa.example.com/modal',
-      'https://QA.example.com/modal',
+      'https://foo.example.com/modal',
+      'https://Foo.example.com/modal',
     ],
-    ['relative vs absolute url', '/modal', 'https://QA.example.com/modal'],
+    ['relative vs absolute url', '/modal', 'https://Foo.example.com/modal'],
     [
       'explicit default port',
       'https://example.com:443/modal',
@@ -300,7 +300,7 @@ describe('HvNavigator dynamic route getId normalization', () => {
       await act(() => {
         navigationRef.navigate(routeId, {
           id: routeId,
-          url: `https://qa.example.com/${routeId}`,
+          url: `https://foo.example.com/${routeId}`,
         });
       });
       const firstState = navigationRef.getRootState();
@@ -310,7 +310,7 @@ describe('HvNavigator dynamic route getId normalization', () => {
       await act(() => {
         navigationRef.navigate(routeId, {
           id: routeId,
-          url: `https://QA.example.com/${routeId}`,
+          url: `https://Foo.example.com/${routeId}`,
         });
       });
       const secondState = navigationRef.getRootState();
@@ -322,13 +322,13 @@ describe('HvNavigator dynamic route getId normalization', () => {
   test.each([
     [
       'different path',
-      'https://qa.example.com/modal',
-      'https://qa.example.com/other',
+      'https://foo.example.com/modal',
+      'https://foo.example.com/other',
     ],
     [
       'different query param',
-      'https://qa.example.com/modal?step=1',
-      'https://qa.example.com/modal?step=2',
+      'https://foo.example.com/modal?step=1',
+      'https://foo.example.com/modal?step=2',
     ],
   ])(
     'pushes a separate route for distinct urls (%s)',
