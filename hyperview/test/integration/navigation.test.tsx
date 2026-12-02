@@ -2330,4 +2330,108 @@ describe('Hyperview navigation sequences', () => {
     ).length;
     expect(guardedRemovals).toBe(1);
   });
+
+  test('reuses an open dynamic modal after reload when navigated again with a non-canonical url', async () => {
+    const rawModalUrl = 'https://Foo.myapp.com/modal';
+    const canonicalModalUrl = 'https://foo.myapp.com/modal';
+    const navigationRef = createNavigationContainerRef<
+      Record<string, { url?: string } | undefined>
+    >();
+    const getRoutes = () => {
+      const state = navigationRef.getRootState();
+      if (!state) {
+        throw new Error('Expected root navigation state');
+      }
+      return state.routes;
+    };
+    const mockFetch = jest.fn(
+      fetchFactory([
+        [
+          'https://foo.myapp.com/app',
+          `
+            <doc xmlns="https://hyperview.org/hyperview">
+              <navigator id="root" type="stack">
+                <nav-route id="home" href="https://Foo.myapp.com/home" />
+              </navigator>
+            </doc>
+          `,
+        ],
+        [
+          'https://foo.myapp.com/home',
+          `
+            <doc xmlns="https://hyperview.org/hyperview">
+              <screen>
+                <body>
+                  <text id="home">Home</text>
+                </body>
+              </screen>
+            </doc>
+          `,
+        ],
+        [
+          canonicalModalUrl,
+          `
+            <doc xmlns="https://hyperview.org/hyperview">
+              <screen>
+                <body>
+                  <behavior
+                    trigger="on-event"
+                    event-name="reload-modal"
+                    action="reload"
+                    href="#"
+                  />
+                  <text id="modal-sheet">Modal sheet</text>
+                </body>
+              </screen>
+            </doc>
+          `,
+        ],
+      ]),
+    );
+
+    await render(
+      <NavigationContainer ref={navigationRef}>
+        <Hyperview
+          entrypointUrl="https://Foo.myapp.com/app"
+          fetch={mockFetch}
+          formatDate={formatDate}
+        />
+      </NavigationContainer>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('home')).toBeOnTheScreen();
+    });
+
+    await act(() => {
+      navigationRef.navigate('modal', { url: rawModalUrl });
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('modal-sheet')).toBeOnTheScreen();
+    });
+    expect(getRoutes()).toHaveLength(2);
+
+    const countModalFetches = () =>
+      mockFetch.mock.calls.filter(([u]) => u === canonicalModalUrl).length;
+    expect(countModalFetches()).toBe(1);
+
+    await act(() => {
+      Events.dispatch('reload-modal');
+    });
+
+    await waitFor(() => {
+      expect(countModalFetches()).toBe(2);
+      expect(
+        (getRoutes()[1]?.params as { url?: string } | undefined)?.url,
+      ).toBe(canonicalModalUrl);
+    });
+
+    await act(() => {
+      navigationRef.navigate('modal', { url: rawModalUrl });
+    });
+
+    expect(getRoutes()).toHaveLength(2);
+    expect(countModalFetches()).toBe(2);
+  });
 });
