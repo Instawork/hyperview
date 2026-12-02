@@ -2330,4 +2330,107 @@ describe('Hyperview navigation sequences', () => {
     ).length;
     expect(guardedRemovals).toBe(1);
   });
+
+  test('reuses an open dynamic modal after reload when navigated again with a non-canonical url', async () => {
+    const rawModalUrl =
+      'https://QA.myapp.com/worker_app/permission/location-always/require';
+    const canonicalModalUrl =
+      'https://qa.myapp.com/worker_app/permission/location-always/require';
+    const navigationRef = createNavigationContainerRef<
+      Record<string, { url?: string } | undefined>
+    >();
+    const getRoutes = () => {
+      const state = navigationRef.getRootState();
+      if (!state) {
+        throw new Error('Expected root navigation state');
+      }
+      return state.routes;
+    };
+    const mockFetch = jest.fn(
+      fetchFactory([
+        [
+          'https://qa.myapp.com/app',
+          `
+            <doc xmlns="https://hyperview.org/hyperview">
+              <navigator id="root" type="stack">
+                <nav-route id="home" href="https://QA.myapp.com/home" />
+              </navigator>
+            </doc>
+          `,
+        ],
+        [
+          'https://qa.myapp.com/home',
+          `
+            <doc xmlns="https://hyperview.org/hyperview">
+              <screen>
+                <body>
+                  <text id="home">Home</text>
+                </body>
+              </screen>
+            </doc>
+          `,
+        ],
+        [
+          canonicalModalUrl,
+          `
+            <doc xmlns="https://hyperview.org/hyperview">
+              <screen>
+                <body>
+                  <behavior
+                    trigger="on-event"
+                    event-name="report-permissions-end"
+                    action="reload"
+                    href="#"
+                  />
+                  <text id="permission-sheet">Location services off</text>
+                </body>
+              </screen>
+            </doc>
+          `,
+        ],
+      ]),
+    );
+
+    await render(
+      <NavigationContainer ref={navigationRef}>
+        <Hyperview
+          entrypointUrl="https://QA.myapp.com/app"
+          fetch={mockFetch}
+          formatDate={formatDate}
+        />
+      </NavigationContainer>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('home')).toBeOnTheScreen();
+    });
+
+    await act(() => {
+      navigationRef.navigate('modal', { url: rawModalUrl });
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('permission-sheet')).toBeOnTheScreen();
+    });
+    expect(getRoutes()).toHaveLength(2);
+
+    const countModalFetches = () =>
+      mockFetch.mock.calls.filter(([u]) => u === canonicalModalUrl).length;
+    expect(countModalFetches()).toBe(1);
+
+    await act(() => {
+      Events.dispatch('report-permissions-end');
+    });
+
+    await waitFor(() => {
+      expect(countModalFetches()).toBe(2);
+    });
+
+    await act(() => {
+      navigationRef.navigate('modal', { url: rawModalUrl });
+    });
+
+    expect(getRoutes()).toHaveLength(2);
+    expect(countModalFetches()).toBe(2);
+  });
 });
