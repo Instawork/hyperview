@@ -2422,6 +2422,9 @@ describe('Hyperview navigation sequences', () => {
 
     await waitFor(() => {
       expect(countModalFetches()).toBe(2);
+      expect(
+        (getRoutes()[1]?.params as { url?: string } | undefined)?.url,
+      ).toBe(canonicalModalUrl);
     });
 
     await act(() => {

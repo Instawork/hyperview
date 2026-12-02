@@ -275,4 +275,95 @@ describe('HvNavigator dynamic route getId normalization', () => {
       expect(secondState?.routes[1]?.key).toBe(firstKey);
     },
   );
+
+  test.each(['modal', 'card'] as const)(
+    'deduplicates dynamic %s route when params include dynamic id',
+    async routeId => {
+      const navigationRef = createNavigationContainerRef<
+        Record<string, { id?: string; url?: string } | undefined>
+      >();
+
+      await render(
+        <NavigationContainer ref={navigationRef}>
+          <HyperviewContext.Provider value={hyperviewContextValue}>
+            <HvDocContext.Provider value={hvDocContextValue}>
+              <HvNavigator
+                element={createNavigatorElement('root')}
+                onUpdate={jest.fn()}
+                routeComponent={RouteComponent}
+              />
+            </HvDocContext.Provider>
+          </HyperviewContext.Provider>
+        </NavigationContainer>,
+      );
+
+      await act(() => {
+        navigationRef.navigate(routeId, {
+          id: routeId,
+          url: `https://qa.example.com/${routeId}`,
+        });
+      });
+      const firstState = navigationRef.getRootState();
+      expect(firstState?.routes).toHaveLength(2);
+      const firstKey = firstState?.routes[1]?.key;
+
+      await act(() => {
+        navigationRef.navigate(routeId, {
+          id: routeId,
+          url: `https://QA.example.com/${routeId}`,
+        });
+      });
+      const secondState = navigationRef.getRootState();
+      expect(secondState?.routes).toHaveLength(2);
+      expect(secondState?.routes[1]?.key).toBe(firstKey);
+    },
+  );
+
+  test.each([
+    [
+      'different path',
+      'https://qa.example.com/modal',
+      'https://qa.example.com/other',
+    ],
+    [
+      'different query param',
+      'https://qa.example.com/modal?step=1',
+      'https://qa.example.com/modal?step=2',
+    ],
+  ])(
+    'pushes a separate route for distinct urls (%s)',
+    async (_label, firstUrl, secondUrl) => {
+      const navigationRef = createNavigationContainerRef<
+        Record<string, { id?: string; url?: string } | undefined>
+      >();
+
+      await render(
+        <NavigationContainer ref={navigationRef}>
+          <HyperviewContext.Provider value={hyperviewContextValue}>
+            <HvDocContext.Provider value={hvDocContextValue}>
+              <HvNavigator
+                element={createNavigatorElement('root')}
+                onUpdate={jest.fn()}
+                routeComponent={RouteComponent}
+              />
+            </HvDocContext.Provider>
+          </HyperviewContext.Provider>
+        </NavigationContainer>,
+      );
+
+      await act(() => {
+        navigationRef.navigate('modal', { url: firstUrl });
+      });
+      const firstState = navigationRef.getRootState();
+      expect(firstState?.routes).toHaveLength(2);
+      const firstKey = firstState?.routes[1]?.key;
+
+      await act(() => {
+        navigationRef.navigate('modal', { url: secondUrl });
+      });
+      const secondState = navigationRef.getRootState();
+      expect(secondState?.routes).toHaveLength(3);
+      expect(secondState?.routes[2]?.key).not.toBe(firstKey);
+    },
+  );
 });
