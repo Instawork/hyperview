@@ -173,6 +173,9 @@ export const isInDocument = (
   node: Node,
   doc: Document | undefined,
 ): boolean => {
+  if (!doc) {
+    return false;
+  }
   let root: Node = node;
   while (root.parentNode) {
     root = root.parentNode;
