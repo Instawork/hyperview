@@ -169,6 +169,10 @@ export const findTargetByBehavior = (
   return currentBehaviorElement.parentNode as Element;
 };
 
+/**
+ * Check if a node is currently in a document
+ * This is needed to ensure that the target element is not a detached node
+ */
 export const isInDocument = (
   node: Node,
   doc: Document | undefined,
