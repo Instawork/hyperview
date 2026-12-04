@@ -169,6 +169,17 @@ export const findTargetByBehavior = (
   return currentBehaviorElement.parentNode as Element;
 };
 
+export const isInDocument = (
+  node: Node,
+  doc: Document | undefined,
+): boolean => {
+  let root: Node = node;
+  while (root.parentNode) {
+    root = root.parentNode;
+  }
+  return root === doc;
+};
+
 // Return a trimmed and cleaned string from a given string starting at character index `start`
 // with a total `length`
 export const trimAndCleanString = (
