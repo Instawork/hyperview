@@ -1,3 +1,4 @@
+import * as Logging from 'hyperview/src/services/logging';
 import {
   act,
   fireEvent,
@@ -8,6 +9,7 @@ import {
 import Hyperview from './hyperview';
 import { NavigationContainer } from '@react-navigation/native';
 import React from 'react';
+import { UpdateMissingTargetError } from 'hyperview/src/errors';
 import { fetchFactory } from 'hyperview/test/helpers/fetch';
 
 describe('Hyperview', () => {
@@ -950,8 +952,14 @@ describe('Hyperview', () => {
           ).toBe(false);
         });
       });
+    });
 
+    describe('Stale fragment update', () => {
       test('ignores stale fragment replace when the document has been reloaded', async () => {
+        const warnSpy = jest
+          .spyOn(Logging, 'warn')
+          .mockImplementation(() => undefined);
+
         let resolveFragment!: (response: Response) => void;
         const fragmentPromise = new Promise<Response>(resolve => {
           resolveFragment = resolve;
@@ -1018,39 +1026,49 @@ describe('Hyperview', () => {
           return baseFetch(url, init);
         });
 
-        await behaviorRender(mockFetch);
+        try {
+          await behaviorRender(mockFetch);
 
-        await waitFor(() => {
-          expect(screen.getByText('Old Screen')).toBeOnTheScreen();
-          expect(mockFetch).toHaveBeenCalledWith(
-            'http://myapp.com/slow-fragment',
-            expect.anything(),
-          );
-        });
+          await waitFor(() => {
+            expect(screen.getByText('Old Screen')).toBeOnTheScreen();
+            expect(mockFetch).toHaveBeenCalledWith(
+              'http://myapp.com/slow-fragment',
+              expect.anything(),
+            );
+          });
 
-        fireEvent.press(screen.getByTestId('reload-button'));
+          fireEvent.press(screen.getByTestId('reload-button'));
 
-        await waitFor(() => {
+          await waitFor(() => {
+            expect(screen.getByText('New Screen')).toBeOnTheScreen();
+          });
+
+          await act(async () => {
+            resolveFragment(
+              new Response(
+                `
+                  <view xmlns="https://hyperview.org/hyperview" id="stale-fragment">
+                    <text>Stale Fragment</text>
+                  </view>
+                `,
+                { status: 200 },
+              ),
+            );
+            await fragmentPromise;
+          });
+
+          await waitFor(() => {
+            expect(warnSpy).toHaveBeenCalledWith(
+              expect.any(UpdateMissingTargetError),
+            );
+          });
+
           expect(screen.getByText('New Screen')).toBeOnTheScreen();
-        });
-
-        await act(async () => {
-          resolveFragment(
-            new Response(
-              `
-                <view xmlns="https://hyperview.org/hyperview" id="stale-fragment">
-                  <text>Stale Fragment</text>
-                </view>
-              `,
-              { status: 200 },
-            ),
-          );
-          await fragmentPromise;
-        });
-
-        expect(screen.getByText('New Screen')).toBeOnTheScreen();
-        expect(screen.queryByText('Old Screen')).toBeNull();
-        expect(screen.queryByText('Stale Fragment')).toBeNull();
+          expect(screen.queryByText('Old Screen')).toBeNull();
+          expect(screen.queryByText('Stale Fragment')).toBeNull();
+        } finally {
+          warnSpy.mockRestore();
+        }
       });
     });
   });

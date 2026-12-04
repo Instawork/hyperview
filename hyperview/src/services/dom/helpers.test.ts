@@ -185,10 +185,11 @@ describe('helpers', () => {
 
     it('falls back to element when behavior has no id and element is in the current document', () => {
       const doc = parse(
-        '<doc><screen><body><view id="target" action="replace" href="/next" /></body></screen></doc>',
+        '<doc><screen><body><view id="target"><behavior action="replace" href="/next" /></view></body></screen></doc>',
       );
       const target = doc.getElementById('target') as Element;
-      expect(findTargetByBehavior(doc, target, target)).toBe(target);
+      const [behavior] = Array.from(doc.getElementsByTagName('behavior'));
+      expect(findTargetByBehavior(doc, behavior, target)).toBe(target);
     });
 
     it('returns null when fallback element is from an old document', () => {
