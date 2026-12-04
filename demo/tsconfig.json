@@ -1,7 +1,12 @@
 {
-  "extends": "@tsconfig/react-native/tsconfig.json",
+  "extends": "expo/tsconfig.base",
   "compilerOptions": {
-    "checkJs": false
+    "checkJs": false,
+    "paths": {
+      "@react-navigation/*": ["../node_modules/@react-navigation/*"]
+    },
+    "strict": true,
+    "types": ["jest", "node"]
   },
   "exclude": [
     "**/*.js",
