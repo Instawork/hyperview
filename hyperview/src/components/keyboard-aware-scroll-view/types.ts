@@ -1,9 +1,13 @@
-import type { ScrollView, TextInput } from 'react-native';
+import type { ScrollViewProps, TextInput } from 'react-native';
+import type { ElementRef } from 'react';
 
 export type Props = {
   children?: React.ReactNode;
-  getTextInputRefs?: () => Array<TextInput> | null | undefined;
-  onScroll?: ScrollView['props']['onScroll'];
+  getTextInputRefs?: () =>
+    | Array<ElementRef<typeof TextInput>>
+    | null
+    | undefined;
+  onScroll?: ScrollViewProps['onScroll'];
   scrollToBottomOnKBShow?: boolean;
   scrollToInputAdditionalOffset?: number | null | undefined;
   startScrolledToBottom?: boolean;
