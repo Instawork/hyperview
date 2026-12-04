@@ -8281,7 +8281,7 @@ __metadata:
 
 "expo-dev-launcher@patch:expo-dev-launcher@npm%3A58.1.0#~/.yarn/patches/expo-dev-launcher-npm-58.1.0-b134b5be6c.patch":
   version: 58.1.0
-  resolution: "expo-dev-launcher@patch:expo-dev-launcher@npm%3A58.1.0#~/.yarn/patches/expo-dev-launcher-npm-58.1.0-b134b5be6c.patch::version=58.1.0&hash=32353a"
+  resolution: "expo-dev-launcher@patch:expo-dev-launcher@npm%3A58.1.0#~/.yarn/patches/expo-dev-launcher-npm-58.1.0-b134b5be6c.patch::version=58.1.0&hash=47ca03"
   dependencies:
     "@expo/schema-utils": "npm:^58.0.3"
     expo-dev-menu: "npm:~58.0.13"
@@ -8289,7 +8289,7 @@ __metadata:
   peerDependencies:
     expo: "*"
     react-native: "*"
-  checksum: 10c0/af3e82cba3a8c7ae68ed22c74c19d97b9aaba42dd56f7ed175ac18e879135a952d0e90981230e38f3ff6384c80d3f04b1456e67805649fe842101208836f140f
+  checksum: 10c0/3ed8aa1ca6e1341c72d36ece9da763372aa72ca1570e3bbdc66d029027b363ed23e4c7f46647fb5a9b911be5ceabefd4a3910eaed02a915fdd371bc1c81fa646
   languageName: node
   linkType: hard
 
