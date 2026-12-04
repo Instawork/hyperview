@@ -154,7 +154,7 @@ export const findTargetByBehavior = (
     : null;
 
   if (!currentBehaviorElement || !currentBehaviorElement.parentNode) {
-    if (element?.parentNode) {
+    if (element?.parentNode && isInDocument(element, doc)) {
       return element;
     }
     return null;

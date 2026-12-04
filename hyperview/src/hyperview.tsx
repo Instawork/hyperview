@@ -420,12 +420,6 @@ export default class Hyperview extends PureComponent<Types.Props> {
               behaviorElement,
               element,
             );
-            if (
-              targetElement &&
-              !Helpers.isInDocument(targetElement, onUpdateCallbacks.getDoc())
-            ) {
-              targetElement = null;
-            }
             // Warn developers if a provided target was not found
             if (targetId) {
               Logging.warn(
