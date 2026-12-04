@@ -154,7 +154,7 @@ export const findTargetByBehavior = (
     : null;
 
   if (!currentBehaviorElement || !currentBehaviorElement.parentNode) {
-    if (element?.parentNode) {
+    if (element?.parentNode && isInDocument(element, doc)) {
       return element;
     }
     return null;
@@ -167,6 +167,24 @@ export const findTargetByBehavior = (
 
   // The target is the parent of the behavior element
   return currentBehaviorElement.parentNode as Element;
+};
+
+/**
+ * Check if a node is currently in a document
+ * This is needed to ensure that the target element is not a detached node
+ */
+export const isInDocument = (
+  node: Node,
+  doc: Document | undefined,
+): boolean => {
+  if (!doc) {
+    return false;
+  }
+  let root: Node = node;
+  while (root.parentNode) {
+    root = root.parentNode;
+  }
+  return root === doc;
 };
 
 // Return a trimmed and cleaned string from a given string starting at character index `start`
