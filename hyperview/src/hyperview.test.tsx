@@ -950,6 +950,108 @@ describe('Hyperview', () => {
           ).toBe(false);
         });
       });
+
+      test('ignores stale fragment replace when the document has been reloaded', async () => {
+        let resolveFragment!: (response: Response) => void;
+        const fragmentPromise = new Promise<Response>(resolve => {
+          resolveFragment = resolve;
+        });
+
+        const baseFetch = fetchFactory([
+          [
+            'http://myapp.com/navigator',
+            `
+              <doc xmlns="https://hyperview.org/hyperview">
+                <navigator id="root" type="stack">
+                  <nav-route id="home" href="http://myapp.com/old-screen" />
+                </navigator>
+              </doc>
+            `,
+          ],
+          [
+            'http://myapp.com/old-screen',
+            `
+              <doc xmlns="https://hyperview.org/hyperview">
+                <screen>
+                  <body>
+                    <text id="old-screen-text">Old Screen</text>
+                    <view id="fragment-target">
+                      <behavior
+                        trigger="load"
+                        href="http://myapp.com/slow-fragment"
+                        action="replace"
+                        target="fragment-target"
+                      />
+                      <text>Initial Fragment</text>
+                    </view>
+                    <view id="reload-button">
+                      <behavior
+                        trigger="press"
+                        href="http://myapp.com/new-screen"
+                        action="reload"
+                      />
+                      <text>Reload</text>
+                    </view>
+                  </body>
+                </screen>
+              </doc>
+            `,
+          ],
+          [
+            'http://myapp.com/new-screen',
+            `
+              <doc xmlns="https://hyperview.org/hyperview">
+                <screen>
+                  <body>
+                    <text id="new-screen-text">New Screen</text>
+                  </body>
+                </screen>
+              </doc>
+            `,
+          ],
+        ]);
+
+        const mockFetch = jest.fn((url: string, init?: RequestInit) => {
+          if (url.includes('http://myapp.com/slow-fragment')) {
+            return fragmentPromise;
+          }
+          return baseFetch(url, init);
+        });
+
+        await behaviorRender(mockFetch);
+
+        await waitFor(() => {
+          expect(screen.getByText('Old Screen')).toBeOnTheScreen();
+          expect(mockFetch).toHaveBeenCalledWith(
+            'http://myapp.com/slow-fragment',
+            expect.anything(),
+          );
+        });
+
+        fireEvent.press(screen.getByTestId('reload-button'));
+
+        await waitFor(() => {
+          expect(screen.getByText('New Screen')).toBeOnTheScreen();
+        });
+
+        await act(async () => {
+          resolveFragment(
+            new Response(
+              `
+                <view xmlns="https://hyperview.org/hyperview" id="stale-fragment">
+                  <text>Stale Fragment</text>
+                </view>
+              `,
+              { status: 200 },
+            ),
+          );
+          await fragmentPromise;
+        });
+
+        expect(screen.getByText('New Screen')).toBeOnTheScreen();
+        expect(screen.queryByText('Old Screen')).toBeNull();
+        expect(screen.queryByText('Stale Fragment')).toBeNull();
+      });
     });
   });
 });

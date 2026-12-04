@@ -1,6 +1,13 @@
-import { findTagEndIndex, preorder, trimAndCleanString } from './helpers';
+import {
+  findTagEndIndex,
+  findTargetByBehavior,
+  isInDocument,
+  preorder,
+  trimAndCleanString,
+} from './helpers';
 import { NODE_TYPE } from 'hyperview/src/types';
 import { parse } from 'hyperview/test/helpers';
+import { shallowCloneToRoot } from 'hyperview/src/services';
 
 describe('preorder', () => {
   test('1', () => {
@@ -101,6 +108,110 @@ describe('helpers', () => {
       const result = trimAndCleanString(text, -10, 999);
       // Collapsed expected
       expect(result).toBe('XX YY ZZ');
+    });
+  });
+
+  describe('isInDocument', () => {
+    it('returns true for a node attached to the document', () => {
+      const doc = parse(
+        '<doc><screen><body><view id="parent"><text id="child">Hello</text></view></body></screen></doc>',
+      );
+      const child = doc.getElementById('child') as Element;
+      expect(isInDocument(child, doc)).toBe(true);
+    });
+
+    it('returns false when doc is undefined', () => {
+      const doc = parse(
+        '<doc><screen><body><view id="a" /></body></screen></doc>',
+      );
+      const node = doc.getElementById('a') as Element;
+      expect(isInDocument(node, undefined)).toBe(false);
+    });
+
+    it('returns false for a node removed from the document', () => {
+      const doc = parse(
+        '<doc><screen><body><view id="parent"><text id="child">Hello</text></view></body></screen></doc>',
+      );
+      const parent = doc.getElementById('parent') as Element;
+      const child = doc.getElementById('child') as Element;
+      parent.removeChild(child);
+      expect(isInDocument(child, doc)).toBe(false);
+    });
+
+    it('returns false for a descendant of a removed ancestor', () => {
+      const doc = parse(
+        '<doc><screen><body><view id="parent"><text id="child">Hello</text></view></body></screen></doc>',
+      );
+      const [body] = Array.from(doc.getElementsByTagName('body'));
+      const parent = doc.getElementById('parent') as Element;
+      const child = doc.getElementById('child') as Element;
+      body.removeChild(parent);
+      expect(child.parentNode).toBe(parent);
+      expect(isInDocument(child, doc)).toBe(false);
+    });
+
+    it('returns false for a node belonging to a different document', () => {
+      const doc1 = parse(
+        '<doc><screen><body><view id="a" /></body></screen></doc>',
+      );
+      const doc2 = parse(
+        '<doc><screen><body><view id="b" /></body></screen></doc>',
+      );
+      const nodeFromDoc1 = doc1.getElementById('a') as Element;
+      expect(isInDocument(nodeFromDoc1, doc2)).toBe(false);
+    });
+
+    it('returns true after shallowCloneToRoot updates the document', () => {
+      const doc = parse(
+        '<doc><screen><body><view id="a" /><view id="b" /></body></screen></doc>',
+      );
+      const nodeA = doc.getElementById('a') as Element;
+      const nodeB = doc.getElementById('b') as Element;
+      const newDoc = shallowCloneToRoot(nodeA);
+      expect(isInDocument(nodeB, newDoc)).toBe(true);
+      expect(isInDocument(nodeB, doc)).toBe(false);
+    });
+  });
+
+  describe('findTargetByBehavior', () => {
+    it('returns the behavior parent when found in the current document', () => {
+      const doc = parse(
+        '<doc><screen><body><view id="target"><behavior id="b1" action="replace" /></view></body></screen></doc>',
+      );
+      const target = doc.getElementById('target') as Element;
+      const behavior = doc.getElementById('b1') as Element;
+      expect(findTargetByBehavior(doc, behavior, target)).toBe(target);
+    });
+
+    it('falls back to element when behavior has no id and element is in the current document', () => {
+      const doc = parse(
+        '<doc><screen><body><view id="target" action="replace" href="/next" /></body></screen></doc>',
+      );
+      const target = doc.getElementById('target') as Element;
+      expect(findTargetByBehavior(doc, target, target)).toBe(target);
+    });
+
+    it('returns null when fallback element is from an old document', () => {
+      const oldDoc = parse(
+        '<doc><screen><body><view id="old-target"><behavior id="b1" action="replace" /></view></body></screen></doc>',
+      );
+      const newDoc = parse(
+        '<doc><screen><body><view id="new-target" /></body></screen></doc>',
+      );
+      const oldTarget = oldDoc.getElementById('old-target') as Element;
+      const oldBehavior = oldDoc.getElementById('b1') as Element;
+      expect(findTargetByBehavior(newDoc, oldBehavior, oldTarget)).toBeNull();
+    });
+
+    it('returns null when fallback element is inside a detached subtree', () => {
+      const doc = parse(
+        '<doc><screen><body><view id="parent"><view id="target" action="replace" /></view></body></screen></doc>',
+      );
+      const [body] = Array.from(doc.getElementsByTagName('body'));
+      const parent = doc.getElementById('parent') as Element;
+      const target = doc.getElementById('target') as Element;
+      body.removeChild(parent);
+      expect(findTargetByBehavior(doc, target, target)).toBeNull();
     });
   });
 });
