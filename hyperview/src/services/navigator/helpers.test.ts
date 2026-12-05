@@ -1085,6 +1085,106 @@ describe('mergeDocuments', () => {
       expect(mergedTabRoutes.length).toEqual(3);
     });
   });
+
+  describe('merge documents with updated href', () => {
+    const baseDoc = parser.parseFromString(`
+<doc xmlns="https://hyperview.org/hyperview">
+  <navigator id="root-navigator" type="stack">
+    <nav-route id="tabs-route">
+      <navigator id="tabs-navigator" type="tab" merge="true">
+        <nav-route id="tab-a" href="/tab-a" selected="true"/>
+        <nav-route id="tab-b" href="/tab-b" selected="false"/>
+        <nav-route id="tab-c" href="/tab-c" selected="false"/>
+      </navigator>
+    </nav-route>
+  </navigator>
+</doc>
+`);
+    const mergeUpdatedHrefDoc = `
+<doc xmlns="https://hyperview.org/hyperview">
+  <navigator id="root-navigator" type="stack" merge="true">
+    <nav-route id="tabs-route">
+      <navigator id="tabs-navigator" type="tab" merge="true">
+        <nav-route id="tab-a" href="/tab-a-updated" selected="false"/>
+        <nav-route id="tab-b" selected="true"/>
+        <nav-route id="tab-c" href=""/>
+      </navigator>
+    </nav-route>
+  </navigator>
+</doc>
+`;
+    const mergeDoc = parser.parseFromString(mergeUpdatedHrefDoc);
+    const outputDoc = mergeDocument(mergeDoc, baseDoc);
+
+    const mergedNavigators = outputDoc.getElementsByTagNameNS(
+      Namespaces.HYPERVIEW,
+      'navigator',
+    );
+    const [mergedRootNavigator] = Array.from(mergedNavigators).filter(
+      n => n.getAttribute('id') === 'root-navigator',
+    );
+    const [mergedTabsRoute] = getChildElements(mergedRootNavigator).filter(
+      n => n.getAttribute('id') === 'tabs-route',
+    );
+    const [mergedTabNavigator] = Array.from(mergedNavigators).filter(
+      n => n.getAttribute('id') === 'tabs-navigator',
+    );
+    const mergedTabRoutes = getChildElements(mergedTabNavigator);
+
+    it('should update href when incoming nav-route has a new href', () => {
+      const [tabA] = mergedTabRoutes.filter(
+        n => n.getAttribute('id') === 'tab-a',
+      );
+      expect(tabA.getAttribute('href')).toEqual('/tab-a-updated');
+    });
+
+    it('should preserve existing href when incoming nav-route omits href', () => {
+      const [tabB] = mergedTabRoutes.filter(
+        n => n.getAttribute('id') === 'tab-b',
+      );
+      expect(tabB.getAttribute('href')).toEqual('/tab-b');
+    });
+
+    it('should not add href when neither original nor incoming nav-route has href', () => {
+      expect(mergedTabsRoute.hasAttribute('href')).toBe(false);
+    });
+
+    it('should update href to empty string when incoming nav-route explicitly sets href=""', () => {
+      const [tabC] = mergedTabRoutes.filter(
+        n => n.getAttribute('id') === 'tab-c',
+      );
+      expect(tabC.hasAttribute('href')).toBe(true);
+      expect(tabC.getAttribute('href')).toEqual('');
+    });
+
+    it('should not mutate href on the original document', () => {
+      const [baseTabNav] = Array.from(
+        baseDoc.getElementsByTagNameNS(Namespaces.HYPERVIEW, 'navigator'),
+      ).filter(n => n.getAttribute('id') === 'tabs-navigator');
+      const [baseTabA] = getChildElements(baseTabNav).filter(
+        n => n.getAttribute('id') === 'tab-a',
+      );
+      expect(baseTabA.getAttribute('href')).toEqual('/tab-a');
+    });
+
+    it('should add href when original nav-route had no href', () => {
+      const addHrefDoc = parser.parseFromString(`
+<doc xmlns="https://hyperview.org/hyperview">
+  <navigator id="root-navigator" type="stack" merge="true">
+    <nav-route id="tabs-route" href="/tabs" />
+  </navigator>
+</doc>
+`);
+      const merged = mergeDocument(addHrefDoc, baseDoc);
+      const [rootNav] = Array.from(
+        merged.getElementsByTagNameNS(Namespaces.HYPERVIEW, 'navigator'),
+      ).filter(n => n.getAttribute('id') === 'root-navigator');
+      const [tabsRoute] = getChildElements(rootNav).filter(
+        n => n.getAttribute('id') === 'tabs-route',
+      );
+      expect(tabsRoute.getAttribute('href')).toEqual('/tabs');
+    });
+  });
 });
 
 describe('addStackRoute', () => {

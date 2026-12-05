@@ -679,6 +679,13 @@ const mergeNodes = (current: Element, newNodes: NodeListOf<Node>): void => {
                 Types.KEY_SELECTED,
                 newElement.getAttribute(Types.KEY_SELECTED) || 'false',
               );
+              // Update the href if it exists
+              if (newElement.hasAttribute(Types.KEY_HREF)) {
+                currentElement.setAttribute(
+                  Types.KEY_HREF,
+                  newElement.getAttribute(Types.KEY_HREF) || '',
+                );
+              }
               mergeNodes(currentElement, newElement.childNodes);
             }
           } else {
