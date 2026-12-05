@@ -14,6 +14,7 @@ import {
   getChildElements,
   getNavAction,
   getNavigatorById,
+  getRouteById,
   getRouteId,
   getSelectedNavRouteElement,
   getUrlFromHref,
@@ -21,6 +22,8 @@ import {
   isUrlFragment,
   mergeDocument,
   removeStackRoute,
+  setSelected,
+  updateRouteUrlFromState,
   validateUrl,
 } from './helpers';
 import { CommonActions } from '@react-navigation/native';
@@ -252,6 +255,44 @@ describe('getSelectedNavRouteElement', () => {
   });
 });
 
+describe('setSelected', () => {
+  const source = `
+    <doc xmlns="https://hyperview.org/hyperview">
+      <navigator id="tabs" type="tab">
+        <nav-route id="first-route" href="/first" selected="true" />
+        <nav-route id="second-route" href="/second" selected="false" />
+      </navigator>
+    </doc>
+  `;
+
+  it('does not update the document when the route is already selected', () => {
+    const doc = parser.parseFromString(source);
+    const setDoc = jest.fn();
+
+    setSelected(doc, 'first-route', setDoc);
+
+    expect(setDoc).not.toHaveBeenCalled();
+  });
+
+  it('updates the document when a different tab is selected', () => {
+    const doc = parser.parseFromString(source);
+    const setDoc = jest.fn();
+
+    setSelected(doc, 'second-route', setDoc);
+
+    expect(setDoc).toHaveBeenCalledTimes(1);
+    const updatedDoc = setDoc.mock.calls[0][0] as Document;
+    expect(
+      getRouteById(updatedDoc, 'first-route')?.getAttribute(Types.KEY_SELECTED),
+    ).toBe('false');
+    expect(
+      getRouteById(updatedDoc, 'second-route')?.getAttribute(
+        Types.KEY_SELECTED,
+      ),
+    ).toBe('true');
+  });
+});
+
 describe('isUrlFragment', () => {
   it('should identify `#url-test` as url fragment', () => {
     expect(isUrlFragment('#url-test')).toBe(true);
@@ -292,6 +333,15 @@ describe('cleanHrefFragment', () => {
 });
 
 describe('getUrlFromHref', () => {
+  it('normalizes the origin while preserving path and query case', () => {
+    expect(
+      getUrlFromHref(
+        'HTTPS://EXAMPLE.COM/Items?View=ACTIVE',
+        'https://example.com/app',
+      ),
+    ).toEqual('https://example.com/Items?View=ACTIVE');
+  });
+
   describe('with entrypoint', () => {
     const entrypoint = 'http://entrypoint';
     const entrypointReturn = 'http://entrypoint/';
@@ -346,6 +396,91 @@ describe('getUrlFromHref', () => {
     it('should return `` from undefined url', () => {
       expect(getUrlFromHref(undefined, entrypoint)).toEqual('');
     });
+  });
+});
+
+describe('updateRouteUrlFromState', () => {
+  it('updates a relative href when the expected url is equivalent and absolute', () => {
+    const doc = parser.parseFromString(`
+      <doc xmlns="https://hyperview.org/hyperview">
+        <navigator id="root" type="stack">
+          <nav-route id="details-route" href="/details" />
+        </navigator>
+      </doc>
+    `);
+    const setDoc = jest.fn();
+    const state = {
+      index: 0,
+      key: 'root-stack',
+      routeNames: ['details-route'],
+      routes: [
+        {
+          key: 'details-route-key',
+          name: 'details-route',
+          params: {
+            url: '/details?view=updated',
+          },
+        },
+      ],
+      stale: false,
+      type: 'stack',
+    } as NavigationState;
+
+    updateRouteUrlFromState(
+      doc,
+      'details-route',
+      state,
+      'https://example.com/details',
+      'https://example.com/app',
+      setDoc,
+    );
+
+    expect(setDoc).toHaveBeenCalledTimes(1);
+    const updatedDoc = setDoc.mock.calls[0][0] as Document;
+    expect(
+      getRouteById(updatedDoc, 'details-route')?.getAttribute(Types.KEY_HREF),
+    ).toBe('/details?view=updated');
+  });
+
+  it('does not update when the expected url identifies a different route', () => {
+    const doc = parser.parseFromString(`
+      <doc xmlns="https://hyperview.org/hyperview">
+        <navigator id="root" type="stack">
+          <nav-route id="details-route" href="/details" />
+        </navigator>
+      </doc>
+    `);
+    const setDoc = jest.fn();
+    const state = {
+      index: 0,
+      key: 'root-stack',
+      routeNames: ['details-route'],
+      routes: [
+        {
+          key: 'details-route-key',
+          name: 'details-route',
+          params: {
+            url: '/details?view=updated',
+          },
+        },
+      ],
+      stale: false,
+      type: 'stack',
+    } as NavigationState;
+
+    updateRouteUrlFromState(
+      doc,
+      'details-route',
+      state,
+      'https://example.com/other',
+      'https://example.com/app',
+      setDoc,
+    );
+
+    expect(setDoc).not.toHaveBeenCalled();
+    expect(
+      getRouteById(doc, 'details-route')?.getAttribute(Types.KEY_HREF),
+    ).toBe('/details');
   });
 });
 
