@@ -886,21 +886,57 @@ export const updateRouteUrlFromState = (
   doc: Document | undefined,
   id: string | undefined,
   state: NavigationState | undefined,
+  expectedUrl: string | undefined,
+  baseUrl: string | undefined,
   setDoc?: ((d: Document) => void) | undefined,
 ) => {
   if (!doc || !id || !state) {
     return;
   }
   const route = getRouteById(doc, id);
-  if (route) {
-    const currentUrl = route.getAttribute(Types.KEY_HREF);
-    const url = getUrlFromState(state, id);
-    if (url && url !== currentUrl) {
-      route.setAttribute(Types.KEY_HREF, url);
-      if (setDoc) {
-        const newRoot = shallowCloneToRoot(doc);
-        setDoc(newRoot);
-      }
-    }
+  if (
+    expectedUrl &&
+    getUrlFromHref(route?.getAttribute(Types.KEY_HREF), baseUrl) !==
+      getUrlFromHref(expectedUrl, baseUrl)
+  ) {
+    return;
   }
+  const url = getUrlFromState(state, id);
+  if (route && url) {
+    setRouteHref(doc, route, url, setDoc);
+  }
+};
+
+/**
+ * Update the route href in the document when it has changed
+ */
+const setRouteHref = (
+  doc: Document,
+  route: Element,
+  url: string,
+  setDoc?: ((d: Document) => void) | undefined,
+) => {
+  if (route.getAttribute(Types.KEY_HREF) !== url) {
+    route.setAttribute(Types.KEY_HREF, url);
+    setDoc?.(shallowCloneToRoot(doc));
+  }
+};
+
+export const updateRouteHref = (
+  doc: Document,
+  id: string,
+  { baseUrl, expectedUrl, nextUrl, setDoc }: Types.UpdateRouteHrefOptions,
+) => {
+  const route = getRouteById(doc, id);
+  const sourceHref = route?.getAttribute(Types.KEY_HREF);
+  const expectedFullUrl = getUrlFromHref(expectedUrl, baseUrl);
+  if (
+    !route ||
+    !sourceHref ||
+    getUrlFromHref(sourceHref, baseUrl) !== expectedFullUrl ||
+    getUrlFromHref(nextUrl, baseUrl) === expectedFullUrl
+  ) {
+    return;
+  }
+  setRouteHref(doc, route, nextUrl, setDoc);
 };
