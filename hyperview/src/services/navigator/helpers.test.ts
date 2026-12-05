@@ -14,6 +14,7 @@ import {
   getChildElements,
   getNavAction,
   getNavigatorById,
+  getRouteById,
   getRouteId,
   getSelectedNavRouteElement,
   getUrlFromHref,
@@ -21,6 +22,8 @@ import {
   isUrlFragment,
   mergeDocument,
   removeStackRoute,
+  setSelected,
+  updateRouteUrlFromState,
   validateUrl,
 } from './helpers';
 import { CommonActions } from '@react-navigation/native';
@@ -252,6 +255,44 @@ describe('getSelectedNavRouteElement', () => {
   });
 });
 
+describe('setSelected', () => {
+  const source = `
+    <doc xmlns="https://hyperview.org/hyperview">
+      <navigator id="tabs" type="tab">
+        <nav-route id="first-route" href="/first" selected="true" />
+        <nav-route id="second-route" href="/second" selected="false" />
+      </navigator>
+    </doc>
+  `;
+
+  it('does not update the document when the route is already selected', () => {
+    const doc = parser.parseFromString(source);
+    const setDoc = jest.fn();
+
+    setSelected(doc, 'first-route', setDoc);
+
+    expect(setDoc).not.toHaveBeenCalled();
+  });
+
+  it('updates the document when a different tab is selected', () => {
+    const doc = parser.parseFromString(source);
+    const setDoc = jest.fn();
+
+    setSelected(doc, 'second-route', setDoc);
+
+    expect(setDoc).toHaveBeenCalledTimes(1);
+    const updatedDoc = setDoc.mock.calls[0][0] as Document;
+    expect(
+      getRouteById(updatedDoc, 'first-route')?.getAttribute(Types.KEY_SELECTED),
+    ).toBe('false');
+    expect(
+      getRouteById(updatedDoc, 'second-route')?.getAttribute(
+        Types.KEY_SELECTED,
+      ),
+    ).toBe('true');
+  });
+});
+
 describe('isUrlFragment', () => {
   it('should identify `#url-test` as url fragment', () => {
     expect(isUrlFragment('#url-test')).toBe(true);
@@ -292,6 +333,15 @@ describe('cleanHrefFragment', () => {
 });
 
 describe('getUrlFromHref', () => {
+  it('normalizes the origin while preserving path and query case', () => {
+    expect(
+      getUrlFromHref(
+        'HTTPS://EXAMPLE.COM/Items?View=ACTIVE',
+        'https://example.com/app',
+      ),
+    ).toEqual('https://example.com/Items?View=ACTIVE');
+  });
+
   describe('with entrypoint', () => {
     const entrypoint = 'http://entrypoint';
     const entrypointReturn = 'http://entrypoint/';
@@ -346,6 +396,91 @@ describe('getUrlFromHref', () => {
     it('should return `` from undefined url', () => {
       expect(getUrlFromHref(undefined, entrypoint)).toEqual('');
     });
+  });
+});
+
+describe('updateRouteUrlFromState', () => {
+  it('updates a relative href when the expected url is equivalent and absolute', () => {
+    const doc = parser.parseFromString(`
+      <doc xmlns="https://hyperview.org/hyperview">
+        <navigator id="root" type="stack">
+          <nav-route id="details-route" href="/details" />
+        </navigator>
+      </doc>
+    `);
+    const setDoc = jest.fn();
+    const state = {
+      index: 0,
+      key: 'root-stack',
+      routeNames: ['details-route'],
+      routes: [
+        {
+          key: 'details-route-key',
+          name: 'details-route',
+          params: {
+            url: '/details?view=updated',
+          },
+        },
+      ],
+      stale: false,
+      type: 'stack',
+    } as NavigationState;
+
+    updateRouteUrlFromState(
+      doc,
+      'details-route',
+      state,
+      'https://example.com/details',
+      'https://example.com/app',
+      setDoc,
+    );
+
+    expect(setDoc).toHaveBeenCalledTimes(1);
+    const updatedDoc = setDoc.mock.calls[0][0] as Document;
+    expect(
+      getRouteById(updatedDoc, 'details-route')?.getAttribute(Types.KEY_HREF),
+    ).toBe('/details?view=updated');
+  });
+
+  it('does not update when the expected url identifies a different route', () => {
+    const doc = parser.parseFromString(`
+      <doc xmlns="https://hyperview.org/hyperview">
+        <navigator id="root" type="stack">
+          <nav-route id="details-route" href="/details" />
+        </navigator>
+      </doc>
+    `);
+    const setDoc = jest.fn();
+    const state = {
+      index: 0,
+      key: 'root-stack',
+      routeNames: ['details-route'],
+      routes: [
+        {
+          key: 'details-route-key',
+          name: 'details-route',
+          params: {
+            url: '/details?view=updated',
+          },
+        },
+      ],
+      stale: false,
+      type: 'stack',
+    } as NavigationState;
+
+    updateRouteUrlFromState(
+      doc,
+      'details-route',
+      state,
+      'https://example.com/other',
+      'https://example.com/app',
+      setDoc,
+    );
+
+    expect(setDoc).not.toHaveBeenCalled();
+    expect(
+      getRouteById(doc, 'details-route')?.getAttribute(Types.KEY_HREF),
+    ).toBe('/details');
   });
 });
 
@@ -948,6 +1083,106 @@ describe('mergeDocuments', () => {
     const mergedTabRoutes = getChildElements(mergedTabNavigator);
     it('should find 3 route elements on tabs-navigator', () => {
       expect(mergedTabRoutes.length).toEqual(3);
+    });
+  });
+
+  describe('merge documents with updated href', () => {
+    const baseDoc = parser.parseFromString(`
+<doc xmlns="https://hyperview.org/hyperview">
+  <navigator id="root-navigator" type="stack">
+    <nav-route id="tabs-route">
+      <navigator id="tabs-navigator" type="tab" merge="true">
+        <nav-route id="tab-a" href="/tab-a" selected="true"/>
+        <nav-route id="tab-b" href="/tab-b" selected="false"/>
+        <nav-route id="tab-c" href="/tab-c" selected="false"/>
+      </navigator>
+    </nav-route>
+  </navigator>
+</doc>
+`);
+    const mergeUpdatedHrefDoc = `
+<doc xmlns="https://hyperview.org/hyperview">
+  <navigator id="root-navigator" type="stack" merge="true">
+    <nav-route id="tabs-route">
+      <navigator id="tabs-navigator" type="tab" merge="true">
+        <nav-route id="tab-a" href="/tab-a-updated" selected="false"/>
+        <nav-route id="tab-b" selected="true"/>
+        <nav-route id="tab-c" href=""/>
+      </navigator>
+    </nav-route>
+  </navigator>
+</doc>
+`;
+    const mergeDoc = parser.parseFromString(mergeUpdatedHrefDoc);
+    const outputDoc = mergeDocument(mergeDoc, baseDoc);
+
+    const mergedNavigators = outputDoc.getElementsByTagNameNS(
+      Namespaces.HYPERVIEW,
+      'navigator',
+    );
+    const [mergedRootNavigator] = Array.from(mergedNavigators).filter(
+      n => n.getAttribute('id') === 'root-navigator',
+    );
+    const [mergedTabsRoute] = getChildElements(mergedRootNavigator).filter(
+      n => n.getAttribute('id') === 'tabs-route',
+    );
+    const [mergedTabNavigator] = Array.from(mergedNavigators).filter(
+      n => n.getAttribute('id') === 'tabs-navigator',
+    );
+    const mergedTabRoutes = getChildElements(mergedTabNavigator);
+
+    it('should update href when incoming nav-route has a new href', () => {
+      const [tabA] = mergedTabRoutes.filter(
+        n => n.getAttribute('id') === 'tab-a',
+      );
+      expect(tabA.getAttribute('href')).toEqual('/tab-a-updated');
+    });
+
+    it('should preserve existing href when incoming nav-route omits href', () => {
+      const [tabB] = mergedTabRoutes.filter(
+        n => n.getAttribute('id') === 'tab-b',
+      );
+      expect(tabB.getAttribute('href')).toEqual('/tab-b');
+    });
+
+    it('should not add href when neither original nor incoming nav-route has href', () => {
+      expect(mergedTabsRoute.hasAttribute('href')).toBe(false);
+    });
+
+    it('should update href to empty string when incoming nav-route explicitly sets href=""', () => {
+      const [tabC] = mergedTabRoutes.filter(
+        n => n.getAttribute('id') === 'tab-c',
+      );
+      expect(tabC.hasAttribute('href')).toBe(true);
+      expect(tabC.getAttribute('href')).toEqual('');
+    });
+
+    it('should not mutate href on the original document', () => {
+      const [baseTabNav] = Array.from(
+        baseDoc.getElementsByTagNameNS(Namespaces.HYPERVIEW, 'navigator'),
+      ).filter(n => n.getAttribute('id') === 'tabs-navigator');
+      const [baseTabA] = getChildElements(baseTabNav).filter(
+        n => n.getAttribute('id') === 'tab-a',
+      );
+      expect(baseTabA.getAttribute('href')).toEqual('/tab-a');
+    });
+
+    it('should add href when original nav-route had no href', () => {
+      const addHrefDoc = parser.parseFromString(`
+<doc xmlns="https://hyperview.org/hyperview">
+  <navigator id="root-navigator" type="stack" merge="true">
+    <nav-route id="tabs-route" href="/tabs" />
+  </navigator>
+</doc>
+`);
+      const merged = mergeDocument(addHrefDoc, baseDoc);
+      const [rootNav] = Array.from(
+        merged.getElementsByTagNameNS(Namespaces.HYPERVIEW, 'navigator'),
+      ).filter(n => n.getAttribute('id') === 'root-navigator');
+      const [tabsRoute] = getChildElements(rootNav).filter(
+        n => n.getAttribute('id') === 'tabs-route',
+      );
+      expect(tabsRoute.getAttribute('href')).toEqual('/tabs');
     });
   });
 });
