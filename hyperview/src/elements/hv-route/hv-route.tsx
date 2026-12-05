@@ -317,12 +317,14 @@ function HvRouteFC(props: Types.Props) {
             getDoc?.(),
             id,
             latestEvent?.data?.state,
+            routeUrl,
+            entrypointUrl,
             setDoc,
           );
         });
       }
     },
-    [getDoc, id, nav, setDoc],
+    [entrypointUrl, getDoc, id, nav, routeUrl, setDoc],
   );
 
   useEffect(() => {
@@ -356,11 +358,27 @@ function HvRouteFC(props: Types.Props) {
     return nav.addListener('state', handleState);
   }, [nav, handleState]);
 
+  const handleUrlChange = useCallback(
+    (newUrl: string) => {
+      navigator.updateRouteUrl(newUrl);
+      const doc = getSourceDoc?.();
+      if (doc && id && url) {
+        NavigatorService.updateRouteHref(doc, id, {
+          baseUrl: entrypointUrl,
+          expectedUrl: url,
+          nextUrl: newUrl,
+          setDoc,
+        });
+      }
+    },
+    [entrypointUrl, getSourceDoc, id, navigator, setDoc, url],
+  );
+
   const route = (
     <HvDoc
       hasElement={!!element}
       navigationProvider={navigator}
-      onUrlChange={navigator.updateRouteUrl}
+      onUrlChange={handleUrlChange}
       route={props.route}
       url={url}
     >
