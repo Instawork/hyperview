@@ -759,6 +759,9 @@ export const setSelected = (
     if (type !== NAVIGATOR_TYPE.TAB) {
       return;
     }
+    if (route.getAttribute(Types.KEY_SELECTED) === 'true') {
+      return;
+    }
 
     // Reset all siblings
     if (parentNode.childNodes) {

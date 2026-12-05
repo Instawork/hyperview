@@ -234,7 +234,7 @@ function HvRouteFC(props: Types.Props) {
     isFocusedRef.current = true;
     const updateRouteFocus = () => {
       const doc = getDoc?.();
-      NavigatorService.setSelected(doc, id, setDoc);
+      NavigatorService.setSelected(getSourceDoc?.(), id, setDoc);
       NavigatorService.addStackRoute(
         doc,
         id,
@@ -248,7 +248,16 @@ function HvRouteFC(props: Types.Props) {
       }
     };
     return registerRouteFocusListener(nav, updateRouteFocus);
-  }, [entrypointUrl, getDoc, id, nav, onRouteFocus, props.route, setDoc]);
+  }, [
+    entrypointUrl,
+    getDoc,
+    getSourceDoc,
+    id,
+    nav,
+    onRouteFocus,
+    props.route,
+    setDoc,
+  ]);
 
   const runBackBehaviors = useCallback((): boolean => {
     const elements: Element[] = (get && get()) || [];
