@@ -224,6 +224,52 @@ describe('custom stack router', () => {
     });
   });
 
+  it('preserves a route when its url changes to an equivalent form', () => {
+    const state = createStackNavigationState({
+      index: 0,
+      key: 'root-stack',
+      routeNames: routerOptions.routeNames,
+      routes: [
+        {
+          key: 'tabs-route-key',
+          name: 'tabs-route',
+          params: {
+            id: 'tabs-route',
+            url: '/details',
+          },
+        },
+      ],
+      stale: false,
+      type: 'stack',
+    });
+    const router = Router({
+      entrypointUrl: 'https://example.com',
+      getDoc: () =>
+        parser.parseFromString(`
+          <doc xmlns="https://hyperview.org/hyperview">
+            <navigator id="root-navigator" type="stack">
+              <nav-route id="tabs-route" href="https://example.com/details" />
+            </navigator>
+          </doc>
+        `),
+      id: 'root-navigator',
+    });
+
+    const nextState = router.getStateForRouteNamesChange(state, {
+      ...routerOptions,
+      routeKeyChanges: ['tabs-route'],
+      routeParamList: {
+        ...routerOptions.routeParamList,
+        'tabs-route': {
+          id: 'tabs-route',
+          url: 'https://example.com/details',
+        },
+      },
+    });
+
+    expect(nextState).toBe(state);
+  });
+
   it('routes a bare navigate through an unmounted HXML navigator', () => {
     const doc = parser.parseFromString(`
       <doc xmlns="https://hyperview.org/hyperview">
