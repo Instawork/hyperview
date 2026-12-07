@@ -178,7 +178,7 @@ export default function HvNavigator(props: Props) {
         : { id, isModal, needsSubStack, routeId, url: href };
       const navigationKey =
         href && !NavigatorService.isDynamicRoute(id)
-          ? NavigatorService.getUrlFromHref(href, entrypointUrl)
+          ? NavigatorService.getUrlFromHref(href, entrypointUrl) || undefined
           : undefined;
       if (type === NAVIGATOR_TYPE.TAB) {
         return (

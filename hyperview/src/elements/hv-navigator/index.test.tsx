@@ -431,3 +431,49 @@ describe('HvNavigator modal presentation', () => {
     );
   });
 });
+
+describe('HvNavigator navigation keys', () => {
+  test.each(['stack', 'tab'])(
+    'renders a %s route whose href resolves to an empty url',
+    async type => {
+      const navigationRef = createNavigationContainerRef();
+      const doc = parser.parseFromString(`
+        <doc xmlns="https://hyperview.org/hyperview">
+          <navigator id="root" type="${type}">
+            <nav-route id="fragment-route" href="#" />
+          </navigator>
+        </doc>
+      `);
+      const [element] = Array.from(
+        doc.getElementsByTagNameNS(
+          'https://hyperview.org/hyperview',
+          'navigator',
+        ),
+      );
+      const hyperviewContextValue = ({
+        navigationComponents: {},
+      } as unknown) as React.ContextType<typeof HyperviewContext>;
+      const hvDocContextValue = ({
+        getSourceDoc: () => element.ownerDocument,
+      } as unknown) as React.ContextType<typeof HvDocContext>;
+
+      await render(
+        <NavigationContainer ref={navigationRef}>
+          <HyperviewContext.Provider value={hyperviewContextValue}>
+            <HvDocContext.Provider value={hvDocContextValue}>
+              <HvNavigator
+                element={element}
+                onUpdate={jest.fn()}
+                routeComponent={RouteComponent}
+              />
+            </HvDocContext.Provider>
+          </HyperviewContext.Provider>
+        </NavigationContainer>,
+      );
+
+      expect(navigationRef.getRootState()?.routes[0]?.name).toBe(
+        'fragment-route',
+      );
+    },
+  );
+});
