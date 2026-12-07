@@ -23,6 +23,7 @@ import {
   mergeDocument,
   removeStackRoute,
   setSelected,
+  updateRouteHref,
   updateRouteUrlFromState,
   validateUrl,
 } from './helpers';
@@ -522,6 +523,105 @@ describe('updateRouteUrlFromState', () => {
     expect(
       getRouteById(doc, 'details-route')?.getAttribute(Types.KEY_HREF),
     ).toBe('/details');
+  });
+});
+
+describe('updateRouteHref', () => {
+  const baseUrl = 'https://example.com/app';
+  const source = `
+    <doc xmlns="https://hyperview.org/hyperview">
+      <navigator id="root" type="stack">
+        <nav-route id="details-route" href="/details" />
+        <nav-route id="nested-route">
+          <navigator id="nested" type="stack">
+            <nav-route id="nested-child-route" href="/nested" />
+          </navigator>
+        </nav-route>
+      </navigator>
+    </doc>
+  `;
+
+  it('updates the href when it matches the expected url', () => {
+    const doc = parser.parseFromString(source);
+    const setDoc = jest.fn();
+
+    updateRouteHref(doc, 'details-route', {
+      baseUrl,
+      expectedUrl: 'https://example.com/details',
+      nextUrl: '/details?view=updated',
+      setDoc,
+    });
+
+    expect(setDoc).toHaveBeenCalledTimes(1);
+    const updatedDoc = setDoc.mock.calls[0][0] as Document;
+    expect(
+      getRouteById(updatedDoc, 'details-route')?.getAttribute(Types.KEY_HREF),
+    ).toBe('/details?view=updated');
+  });
+
+  it('does not update when the href differs from the expected url', () => {
+    const doc = parser.parseFromString(source);
+    const setDoc = jest.fn();
+
+    updateRouteHref(doc, 'details-route', {
+      baseUrl,
+      expectedUrl: '/other',
+      nextUrl: '/details?view=updated',
+      setDoc,
+    });
+
+    expect(setDoc).not.toHaveBeenCalled();
+    expect(
+      getRouteById(doc, 'details-route')?.getAttribute(Types.KEY_HREF),
+    ).toBe('/details');
+  });
+
+  it('does not update when the next url is equivalent to the expected url', () => {
+    const doc = parser.parseFromString(source);
+    const setDoc = jest.fn();
+
+    updateRouteHref(doc, 'details-route', {
+      baseUrl,
+      expectedUrl: '/details',
+      nextUrl: 'https://example.com/details',
+      setDoc,
+    });
+
+    expect(setDoc).not.toHaveBeenCalled();
+    expect(
+      getRouteById(doc, 'details-route')?.getAttribute(Types.KEY_HREF),
+    ).toBe('/details');
+  });
+
+  it('does not update a route without an href', () => {
+    const doc = parser.parseFromString(source);
+    const setDoc = jest.fn();
+
+    updateRouteHref(doc, 'nested-route', {
+      baseUrl,
+      expectedUrl: '/nested',
+      nextUrl: '/nested?view=updated',
+      setDoc,
+    });
+
+    expect(setDoc).not.toHaveBeenCalled();
+    expect(
+      getRouteById(doc, 'nested-route')?.hasAttribute(Types.KEY_HREF),
+    ).toBe(false);
+  });
+
+  it('does not update when the route does not exist', () => {
+    const doc = parser.parseFromString(source);
+    const setDoc = jest.fn();
+
+    updateRouteHref(doc, 'missing-route', {
+      baseUrl,
+      expectedUrl: '/details',
+      nextUrl: '/details?view=updated',
+      setDoc,
+    });
+
+    expect(setDoc).not.toHaveBeenCalled();
   });
 });
 
