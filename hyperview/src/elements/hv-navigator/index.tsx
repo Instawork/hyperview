@@ -176,6 +176,10 @@ export default function HvNavigator(props: Props) {
       const initialParams = NavigatorService.isDynamicRoute(id)
         ? {}
         : { id, isModal, needsSubStack, routeId, url: href };
+      const navigationKey =
+        href && !NavigatorService.isDynamicRoute(id)
+          ? NavigatorService.getUrlFromHref(href, entrypointUrl) || undefined
+          : undefined;
       if (type === NAVIGATOR_TYPE.TAB) {
         return (
           <BottomTab.Screen
@@ -183,6 +187,7 @@ export default function HvNavigator(props: Props) {
             component={routeComponent}
             initialParams={initialParams}
             name={id}
+            navigationKey={navigationKey}
           />
         );
       }
@@ -194,9 +199,11 @@ export default function HvNavigator(props: Props) {
             getId={({ params: p }: ScreenParams) => getId(p)}
             initialParams={initialParams}
             name={id}
+            navigationKey={navigationKey}
             options={getStackRouteOptions({
               isFirstScreen,
-              usesModalPresentation: needsSubStack,
+              usesModalPresentation:
+                needsSubStack || (isModal && id === routeId),
             })}
           />
         );
@@ -205,7 +212,7 @@ export default function HvNavigator(props: Props) {
         `No navigator found for type '${type}'`,
       );
     },
-    [getId, routeComponent],
+    [entrypointUrl, getId, routeComponent],
   );
 
   /**
@@ -284,8 +291,8 @@ export default function HvNavigator(props: Props) {
             buildScreen(
               id,
               type,
-              href || undefined,
-              isModal,
+              nestedNavigator ? undefined : href || undefined,
+              isModal && !nestedNavigator,
               index === 0,
               id,
               isModal,

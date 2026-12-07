@@ -1,5 +1,6 @@
 import * as Behaviors from 'hyperview/src/services/behaviors';
 import * as Events from 'hyperview/src/services/events';
+import * as StackOptions from './stack-options';
 import {
   NavigationContainer,
   createNavigationContainerRef,
@@ -330,6 +331,11 @@ describe('HvNavigator dynamic route getId normalization', () => {
       'https://foo.example.com/modal?step=1',
       'https://foo.example.com/modal?step=2',
     ],
+    [
+      'different path and query case',
+      'https://foo.example.com/modal?step=active',
+      'https://foo.example.com/MODAL?STEP=ACTIVE',
+    ],
   ])(
     'pushes a separate route for distinct urls (%s)',
     async (_label, firstUrl, secondUrl) => {
@@ -364,6 +370,110 @@ describe('HvNavigator dynamic route getId normalization', () => {
       const secondState = navigationRef.getRootState();
       expect(secondState?.routes).toHaveLength(3);
       expect(secondState?.routes[2]?.key).not.toBe(firstKey);
+    },
+  );
+});
+
+describe('HvNavigator modal presentation', () => {
+  test('uses modal presentation for a route containing a nested navigator', async () => {
+    const navigationRef = createNavigationContainerRef();
+    const doc = parser.parseFromString(`
+      <doc xmlns="https://hyperview.org/hyperview">
+        <navigator id="root" type="stack">
+          <nav-route id="flow-route" modal="true">
+            <navigator id="flow" type="stack">
+              <nav-route id="step-route" href="/step" />
+            </navigator>
+          </nav-route>
+        </navigator>
+      </doc>
+    `);
+    const [element] = Array.from(
+      doc.getElementsByTagNameNS(
+        'https://hyperview.org/hyperview',
+        'navigator',
+      ),
+    );
+    const getStackRouteOptions = jest.spyOn(
+      StackOptions,
+      'getStackRouteOptions',
+    );
+    const hyperviewContextValue = ({
+      entrypointUrl: 'https://example.com/app',
+      navigationComponents: {},
+    } as unknown) as React.ContextType<typeof HyperviewContext>;
+    const hvDocContextValue = ({
+      getSourceDoc: () => element.ownerDocument,
+    } as unknown) as React.ContextType<typeof HvDocContext>;
+
+    await render(
+      <NavigationContainer ref={navigationRef}>
+        <HyperviewContext.Provider value={hyperviewContextValue}>
+          <HvDocContext.Provider value={hvDocContextValue}>
+            <HvNavigator
+              element={element}
+              onUpdate={jest.fn()}
+              routeComponent={RouteComponent}
+            />
+          </HvDocContext.Provider>
+        </HyperviewContext.Provider>
+      </NavigationContainer>,
+    );
+
+    expect(getStackRouteOptions).toHaveBeenCalledWith({
+      isFirstScreen: true,
+      usesModalPresentation: true,
+    });
+    expect(navigationRef.getRootState()?.routes[0]?.params).toEqual(
+      expect.objectContaining({
+        needsSubStack: false,
+      }),
+    );
+  });
+});
+
+describe('HvNavigator navigation keys', () => {
+  test.each(['stack', 'tab'])(
+    'renders a %s route whose href resolves to an empty url',
+    async type => {
+      const navigationRef = createNavigationContainerRef();
+      const doc = parser.parseFromString(`
+        <doc xmlns="https://hyperview.org/hyperview">
+          <navigator id="root" type="${type}">
+            <nav-route id="fragment-route" href="#" />
+          </navigator>
+        </doc>
+      `);
+      const [element] = Array.from(
+        doc.getElementsByTagNameNS(
+          'https://hyperview.org/hyperview',
+          'navigator',
+        ),
+      );
+      const hyperviewContextValue = ({
+        navigationComponents: {},
+      } as unknown) as React.ContextType<typeof HyperviewContext>;
+      const hvDocContextValue = ({
+        getSourceDoc: () => element.ownerDocument,
+      } as unknown) as React.ContextType<typeof HvDocContext>;
+
+      await render(
+        <NavigationContainer ref={navigationRef}>
+          <HyperviewContext.Provider value={hyperviewContextValue}>
+            <HvDocContext.Provider value={hvDocContextValue}>
+              <HvNavigator
+                element={element}
+                onUpdate={jest.fn()}
+                routeComponent={RouteComponent}
+              />
+            </HvDocContext.Provider>
+          </HyperviewContext.Provider>
+        </NavigationContainer>,
+      );
+
+      expect(navigationRef.getRootState()?.routes[0]?.name).toBe(
+        'fragment-route',
+      );
     },
   );
 });

@@ -40,7 +40,7 @@ const CustomTabNavigator = (props: Props) => {
     const foundIndex = curState.routes.findIndex(
       route => route.name === props.initialRouteName,
     );
-    if (foundIndex > -1) {
+    if (foundIndex > -1 && foundIndex !== curState.index) {
       navigation.reset({ ...curState, index: foundIndex });
     }
   }, [props.initialRouteName, navigation]);

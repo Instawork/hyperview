@@ -46,3 +46,10 @@ export type NavigateActionPayload = {
   params?: object;
   pop?: boolean;
 };
+
+export type UpdateRouteHrefOptions = {
+  baseUrl: string;
+  expectedUrl: string;
+  nextUrl: string;
+  setDoc?: (doc: Document) => void;
+};
