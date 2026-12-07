@@ -894,15 +894,15 @@ export const updateRouteUrlFromState = (
     return;
   }
   const route = getRouteById(doc, id);
-  if (
-    expectedUrl &&
-    getUrlFromHref(route?.getAttribute(Types.KEY_HREF), baseUrl) !==
-      getUrlFromHref(expectedUrl, baseUrl)
-  ) {
+  if (!route) {
+    return;
+  }
+  const routeUrl = getUrlFromHref(route.getAttribute(Types.KEY_HREF), baseUrl);
+  if (expectedUrl && routeUrl !== getUrlFromHref(expectedUrl, baseUrl)) {
     return;
   }
   const url = getUrlFromState(state, id);
-  if (route && url) {
+  if (url && getUrlFromHref(url, baseUrl) !== routeUrl) {
     setRouteHref(doc, route, url, setDoc);
   }
 };

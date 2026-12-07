@@ -482,6 +482,47 @@ describe('updateRouteUrlFromState', () => {
       getRouteById(doc, 'details-route')?.getAttribute(Types.KEY_HREF),
     ).toBe('/details');
   });
+
+  it('does not update when the state url is equivalent to the href', () => {
+    const doc = parser.parseFromString(`
+      <doc xmlns="https://hyperview.org/hyperview">
+        <navigator id="root" type="stack">
+          <nav-route id="details-route" href="/details" />
+        </navigator>
+      </doc>
+    `);
+    const setDoc = jest.fn();
+    const state = {
+      index: 0,
+      key: 'root-stack',
+      routeNames: ['details-route'],
+      routes: [
+        {
+          key: 'details-route-key',
+          name: 'details-route',
+          params: {
+            url: 'https://example.com/details',
+          },
+        },
+      ],
+      stale: false,
+      type: 'stack',
+    } as NavigationState;
+
+    updateRouteUrlFromState(
+      doc,
+      'details-route',
+      state,
+      '/details',
+      'https://example.com/app',
+      setDoc,
+    );
+
+    expect(setDoc).not.toHaveBeenCalled();
+    expect(
+      getRouteById(doc, 'details-route')?.getAttribute(Types.KEY_HREF),
+    ).toBe('/details');
+  });
 });
 
 describe('validateUrl', () => {
