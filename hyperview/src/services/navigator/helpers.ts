@@ -679,6 +679,13 @@ const mergeNodes = (current: Element, newNodes: NodeListOf<Node>): void => {
                 Types.KEY_SELECTED,
                 newElement.getAttribute(Types.KEY_SELECTED) || 'false',
               );
+              // Update the href if it exists
+              if (newElement.hasAttribute(Types.KEY_HREF)) {
+                currentElement.setAttribute(
+                  Types.KEY_HREF,
+                  newElement.getAttribute(Types.KEY_HREF) || '',
+                );
+              }
               mergeNodes(currentElement, newElement.childNodes);
             }
           } else {
@@ -750,6 +757,9 @@ export const setSelected = (
     const parentNode = route.parentNode as Element;
     const type = parentNode.getAttribute(Types.KEY_TYPE);
     if (type !== NAVIGATOR_TYPE.TAB) {
+      return;
+    }
+    if (route.getAttribute(Types.KEY_SELECTED) === 'true') {
       return;
     }
 
@@ -876,21 +886,57 @@ export const updateRouteUrlFromState = (
   doc: Document | undefined,
   id: string | undefined,
   state: NavigationState | undefined,
+  expectedUrl: string | undefined,
+  baseUrl: string | undefined,
   setDoc?: ((d: Document) => void) | undefined,
 ) => {
   if (!doc || !id || !state) {
     return;
   }
   const route = getRouteById(doc, id);
-  if (route) {
-    const currentUrl = route.getAttribute(Types.KEY_HREF);
-    const url = getUrlFromState(state, id);
-    if (url && url !== currentUrl) {
-      route.setAttribute(Types.KEY_HREF, url);
-      if (setDoc) {
-        const newRoot = shallowCloneToRoot(doc);
-        setDoc(newRoot);
-      }
-    }
+  if (!route) {
+    return;
   }
+  const routeUrl = getUrlFromHref(route.getAttribute(Types.KEY_HREF), baseUrl);
+  if (expectedUrl && routeUrl !== getUrlFromHref(expectedUrl, baseUrl)) {
+    return;
+  }
+  const url = getUrlFromState(state, id);
+  if (url && getUrlFromHref(url, baseUrl) !== routeUrl) {
+    setRouteHref(doc, route, url, setDoc);
+  }
+};
+
+/**
+ * Update the route href in the document when it has changed
+ */
+const setRouteHref = (
+  doc: Document,
+  route: Element,
+  url: string,
+  setDoc?: ((d: Document) => void) | undefined,
+) => {
+  if (route.getAttribute(Types.KEY_HREF) !== url) {
+    route.setAttribute(Types.KEY_HREF, url);
+    setDoc?.(shallowCloneToRoot(doc));
+  }
+};
+
+export const updateRouteHref = (
+  doc: Document,
+  id: string,
+  { baseUrl, expectedUrl, nextUrl, setDoc }: Types.UpdateRouteHrefOptions,
+) => {
+  const route = getRouteById(doc, id);
+  const sourceHref = route?.getAttribute(Types.KEY_HREF);
+  const expectedFullUrl = getUrlFromHref(expectedUrl, baseUrl);
+  if (
+    !route ||
+    !sourceHref ||
+    getUrlFromHref(sourceHref, baseUrl) !== expectedFullUrl ||
+    getUrlFromHref(nextUrl, baseUrl) === expectedFullUrl
+  ) {
+    return;
+  }
+  setRouteHref(doc, route, nextUrl, setDoc);
 };

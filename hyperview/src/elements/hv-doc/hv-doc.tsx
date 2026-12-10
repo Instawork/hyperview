@@ -211,18 +211,13 @@ export default (props: Props) => {
       return;
     }
 
-    if (props.url) {
-      if (
-        !currentUrl.current &&
-        !props.hasElement &&
-        !props.route?.params?.needsSubStack
-      ) {
+    if (props.url && !props.hasElement && !props.route?.params?.needsSubStack) {
+      if (!currentUrl.current) {
         // Handle initial load
         loadUrl(props.url);
       } else if (
-        currentUrl.current &&
         UrlService.getUrlFromHref(props.url, entrypointUrl) !==
-          UrlService.getUrlFromHref(currentUrl.current, entrypointUrl)
+        UrlService.getUrlFromHref(currentUrl.current, entrypointUrl)
       ) {
         // Handle prop change
         loadUrl(props.url);

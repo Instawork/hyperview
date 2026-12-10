@@ -16,6 +16,7 @@ export {
   mergeDocument,
   removeStackRoute,
   setSelected,
+  updateRouteHref,
   updateRouteUrlFromState,
 } from './helpers';
 export { ANCHOR_ID_SEPARATOR, ID_CARD, ID_MODAL, KEY_MODAL } from './types';
