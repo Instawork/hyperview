@@ -2437,6 +2437,141 @@ describe('Hyperview navigation sequences', () => {
     expect(countModalFetches()).toBe(2);
   });
 
+  test('keeps reloaded tab content when returning via custom tab bar navigation.navigate(route)', async () => {
+    const navigationRef = createNavigationContainerRef();
+    const tab1Url = 'http://myapp.com/bottom-tabbar/tab-1.xml';
+    const tab1ReloadedUrl = 'http://myapp.com/bottom-tabbar/tab-1-reloaded.xml';
+    const tab2Url = 'http://myapp.com/bottom-tabbar/tab-2.xml';
+    const mockFetch = jest.fn(
+      fetchFactory([
+        [
+          'http://myapp.com/bottom-tabbar/index.xml',
+          `
+            <doc xmlns="https://hyperview.org/hyperview">
+              <navigator id="custom-stack" type="stack">
+                <nav-route id="custom-bottom-tabs-route">
+                  <navigator id="custom-bottom-tabs-navigator" type="tab">
+                    <nav-route id="custom-bottom-tabs-tab-1" href="/bottom-tabbar/tab-1.xml" />
+                    <nav-route id="custom-bottom-tabs-tab-2" href="/bottom-tabbar/tab-2.xml" />
+                  </navigator>
+                </nav-route>
+              </navigator>
+            </doc>
+          `,
+        ],
+        [
+          tab1Url,
+          `
+            <doc xmlns="https://hyperview.org/hyperview">
+              <screen>
+                <body>
+                  <text id="tab-1-initial">This is the content for tab 1.</text>
+                  <behavior
+                    trigger="on-event"
+                    event-name="bottom-tabbar/tab-1/reload"
+                    action="reload"
+                    href="/bottom-tabbar/tab-1-reloaded.xml"
+                  />
+                </body>
+              </screen>
+            </doc>
+          `,
+        ],
+        [
+          tab1ReloadedUrl,
+          `
+            <doc xmlns="https://hyperview.org/hyperview">
+              <screen>
+                <body>
+                  <text id="tab-1-reloaded">This is the content for tab 1 after reload.</text>
+                  <behavior
+                    trigger="on-event"
+                    event-name="bottom-tabbar/tab-1/reload"
+                    action="reload"
+                    href="/bottom-tabbar/tab-1-reloaded.xml"
+                  />
+                </body>
+              </screen>
+            </doc>
+          `,
+        ],
+        [
+          tab2Url,
+          `
+            <doc xmlns="https://hyperview.org/hyperview">
+              <screen>
+                <body>
+                  <text id="tab-2-content">This is the content for tab 2.</text>
+                  <view id="reload-tab-1">
+                    <behavior
+                      action="dispatch-event"
+                      event-name="bottom-tabbar/tab-1/reload"
+                    />
+                    <text>Reload tab 1</text>
+                  </view>
+                </body>
+              </screen>
+            </doc>
+          `,
+        ],
+      ]),
+    );
+
+    const CustomTabBar = (tabBarProps: {
+      navigation: { navigate: (name: string) => void };
+    }) => (
+      <>
+        <Pressable
+          onPress={() =>
+            tabBarProps.navigation.navigate('custom-bottom-tabs-tab-1')
+          }
+          testID="custom-tab-1"
+        />
+        <Pressable
+          onPress={() =>
+            tabBarProps.navigation.navigate('custom-bottom-tabs-tab-2')
+          }
+          testID="custom-tab-2"
+        />
+      </>
+    );
+
+    await render(
+      <NavigationContainer ref={navigationRef}>
+        <Hyperview
+          entrypointUrl="http://myapp.com/bottom-tabbar/index.xml"
+          fetch={mockFetch}
+          formatDate={formatDate}
+          navigationComponents={{ BottomTabBar: CustomTabBar }}
+        />
+      </NavigationContainer>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('tab-1-initial')).toBeOnTheScreen();
+    });
+
+    await fireEvent.press(screen.getByTestId('custom-tab-2'));
+    await waitFor(() => {
+      expect(screen.getByTestId('reload-tab-1')).toBeOnTheScreen();
+    });
+
+    await fireEvent.press(screen.getByTestId('reload-tab-1'));
+    await waitFor(() => {
+      expect(
+        mockFetch.mock.calls.filter(([u]) => u === tab1ReloadedUrl),
+      ).toHaveLength(1);
+    });
+
+    await fireEvent.press(screen.getByTestId('custom-tab-1'));
+    await waitFor(() => {
+      expect(screen.getByTestId('tab-1-reloaded')).toBeOnTheScreen();
+    });
+
+    expect(mockFetch.mock.calls.filter(([u]) => u === tab1Url)).toHaveLength(1);
+    expect(screen.queryByTestId('tab-1-initial')).not.toBeOnTheScreen();
+  });
+
   const makeApp = (
     entrypointUrl: string,
     fetch: jest.Mock,
