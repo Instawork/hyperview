@@ -1,3 +1,4 @@
+import { CommonActions } from '@react-navigation/native';
 import type { HvComponentOnUpdate } from 'hyperview';
 import type { JSX } from 'react';
 import type { Props } from './types';
@@ -45,7 +46,10 @@ export const TabBar = (navProps: Props): JSX.Element | null => {
     ...props.options,
     onSelect: (route: string | null | undefined) => {
       if (route) {
-        navigation.navigate(route);
+        navigation.dispatch({
+          ...CommonActions.navigate(route, undefined, { merge: true }),
+          target: state.key,
+        });
       }
     },
     targetId: state.routes[state.index].name,
