@@ -127,6 +127,9 @@ export default (props: Props) => {
         }
 
         const { doc, staleHeaderType } = await parser.loadDocument(fullUrl);
+        if (activeLoadUrl.current !== fullUrl) {
+          return;
+        }
 
         const root = Helpers.getFirstChildTag(doc, LOCAL_NAME.DOC);
         if (root) {
@@ -162,10 +165,16 @@ export default (props: Props) => {
           handleError(new HvDocError('No root element found'), targetUrl);
         }
       } catch (err: unknown) {
+        if (activeLoadUrl.current !== fullUrl) {
+          return;
+        }
         // Error
         localDoc.current = undefined;
         handleError(err as Error, targetUrl);
       } finally {
+        if (activeLoadUrl.current === fullUrl) {
+          activeLoadUrl.current = null;
+        }
         if (params.preloadScreen) {
           removeElement(params.preloadScreen);
         }
@@ -193,8 +202,6 @@ export default (props: Props) => {
       loadUrl(state.loadingUrl, true);
       return;
     }
-
-    activeLoadUrl.current = null;
 
     if (pendingRouteUrl.current) {
       const routeUrl = props.url
