@@ -81,7 +81,7 @@ export const BottomTabView = (props: BottomTabViewProps) => {
     }
 
     props.navigation.dispatch({
-      ...CommonActions.navigate({ merge: true, name: route.name }),
+      ...CommonActions.navigate(route.name, undefined, { merge: true }),
       target: props.state.key,
     });
   };

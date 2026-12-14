@@ -2558,6 +2558,11 @@ describe('Hyperview navigation sequences', () => {
 
     await fireEvent.press(screen.getByTestId('reload-tab-1'));
     await waitFor(() => {
+      const rootState = getRootNavigationState(navigationRef);
+      const tab1Route = rootState.routes[0]?.state?.routes[0];
+      expect((tab1Route?.params as { url?: string } | undefined)?.url).toBe(
+        tab1ReloadedUrl,
+      );
       expect(
         mockFetch.mock.calls.filter(([u]) => u === tab1ReloadedUrl),
       ).toHaveLength(1);

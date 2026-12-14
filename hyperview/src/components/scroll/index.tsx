@@ -4,12 +4,13 @@ import {
   FlatList as RNFlatList,
   ScrollView as RNScrollView,
   SectionList as RNSectionList,
-  ScrollViewProps,
 } from 'react-native';
-import React, { ElementRef, forwardRef, useCallback, useContext } from 'react';
+import React, { forwardRef, useCallback, useContext } from 'react';
 import { Context } from './context';
+import type { ElementRef } from 'react';
 // eslint-disable-next-line instawork/import-components
 import HVKeyboardAwareScrollView from 'hyperview/src/components/keyboard-aware-scroll-view';
+import type { ScrollViewProps } from 'react-native';
 
 export function withContext<T, P extends ScrollProps>(
   Component: React.ComponentType<P>,
