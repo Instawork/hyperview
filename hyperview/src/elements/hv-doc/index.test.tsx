@@ -1,6 +1,17 @@
+import * as Components from 'hyperview/src/services/components';
+import {
+  ElementCacheProvider,
+  useElementCache,
+} from 'hyperview/src/contexts/element-cache';
+import type {
+  HvBehavior,
+  NavigationProvider,
+  RouteParams,
+} from 'hyperview/src/types';
 import { act, render, screen, waitFor } from '@testing-library/react-native';
-import type { HvBehavior } from 'hyperview/src/types';
+import HvDoc from 'hyperview/src/elements/hv-doc';
 import Hyperview from 'hyperview/src/hyperview';
+import { HyperviewContext } from 'hyperview/src/contexts/hyperview';
 import { NavigationContainer } from '@react-navigation/native';
 import React from 'react';
 
@@ -158,28 +169,107 @@ describe('HvDoc', () => {
       expect(loadedDocs).toEqual(['second']);
     });
 
-    it('applies the returning url once and never the abandoned one', async () => {
+    it('only applies the latest request when the url changes back', async () => {
       const view = await render(renderDoc(FIRST_URL));
       await view.rerender(renderDoc(SECOND_URL));
       await view.rerender(renderDoc(FIRST_URL));
       expect(deferred.callsTo(FIRST_URL)).toBe(2);
       expect(deferred.callsTo(SECOND_URL)).toBe(1);
 
-      await deferred.resolve(FIRST_URL, screenDoc('first'));
-      await waitFor(() => {
-        expect(screen.getByTestId('first')).toBeOnTheScreen();
-      });
+      await deferred.resolve(FIRST_URL, screenDoc('first-stale'));
+      expect(screen.queryByTestId('first-stale')).not.toBeOnTheScreen();
 
       await deferred.resolve(SECOND_URL, screenDoc('second'));
       expect(screen.queryByTestId('second')).not.toBeOnTheScreen();
 
-      await deferred.resolve(FIRST_URL, screenDoc('first'));
-      expect(screen.getByTestId('first')).toBeOnTheScreen();
+      await deferred.resolve(FIRST_URL, screenDoc('first-fresh'));
+      await waitFor(() => {
+        expect(screen.getByTestId('first-fresh')).toBeOnTheScreen();
+      });
 
       expect(deferred.callsTo(FIRST_URL)).toBe(2);
       expect(deferred.callsTo(SECOND_URL)).toBe(1);
+      expect(screen.queryByTestId('first-stale')).not.toBeOnTheScreen();
       expect(screen.queryByTestId('second')).not.toBeOnTheScreen();
-      expect(loadedDocs).toEqual(['first']);
+      expect(loadedDocs).toEqual(['first-fresh']);
+    });
+
+    it('ignores a stale failure when the url changes back', async () => {
+      const view = await render(renderDoc(FIRST_URL));
+      await view.rerender(renderDoc(SECOND_URL));
+      await view.rerender(renderDoc(FIRST_URL));
+
+      await deferred.reject(FIRST_URL, new Error('Network failure'));
+      expect(onError).not.toHaveBeenCalled();
+
+      await deferred.resolve(SECOND_URL, screenDoc('second'));
+      await deferred.resolve(FIRST_URL, screenDoc('first-fresh'));
+      await waitFor(() => {
+        expect(screen.getByTestId('first-fresh')).toBeOnTheScreen();
+      });
+
+      expect(onError).not.toHaveBeenCalled();
+      expect(screen.queryByTestId('second')).not.toBeOnTheScreen();
+      expect(loadedDocs).toEqual(['first-fresh']);
+    });
+  });
+
+  describe('with route params', () => {
+    let cache: ReturnType<typeof useElementCache>;
+    const Consumer = () => {
+      cache = useElementCache();
+      return null;
+    };
+
+    const renderRouteDoc = (url: string, params: RouteParams) => (
+      <HyperviewContext.Provider
+        value={{
+          componentRegistry: new Components.Registry(),
+          entrypointUrl: FIRST_URL,
+          fetch: deferred.fetch,
+          formatDate,
+          onError,
+          onUpdate: jest.fn(),
+          reload: jest.fn(),
+        }}
+      >
+        <ElementCacheProvider>
+          <Consumer />
+          <HvDoc
+            navigationProvider={{} as NavigationProvider}
+            route={{ key: 'route', name: 'route', params }}
+            url={url}
+          />
+        </ElementCacheProvider>
+      </HyperviewContext.Provider>
+    );
+
+    it('skips the fetch when the url changes during the delay', async () => {
+      const params = { delay: 10 };
+      const view = await render(renderRouteDoc(FIRST_URL, params));
+      await view.rerender(renderRouteDoc(SECOND_URL, params));
+
+      await waitFor(() => {
+        expect(deferred.callsTo(SECOND_URL)).toBe(1);
+      });
+      expect(deferred.callsTo(FIRST_URL)).toBe(0);
+    });
+
+    it('keeps cached route elements until the latest load settles', async () => {
+      const params = { behaviorElementId: 1, preloadScreen: 2 };
+      const view = await render(renderRouteDoc(FIRST_URL, params));
+      await view.rerender(renderRouteDoc(SECOND_URL, params));
+      const element = {} as Element;
+      cache.setElement(1, element);
+      cache.setElement(2, element);
+
+      await deferred.resolve(FIRST_URL, screenDoc('first'));
+      expect(cache.getElement(1)).toBe(element);
+      expect(cache.getElement(2)).toBe(element);
+
+      await deferred.resolve(SECOND_URL, screenDoc('second'));
+      expect(cache.getElement(1)).toBeUndefined();
+      expect(cache.getElement(2)).toBeUndefined();
     });
   });
 });

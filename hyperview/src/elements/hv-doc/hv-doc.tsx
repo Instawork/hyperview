@@ -49,7 +49,8 @@ export default (props: Props) => {
   // </HACK>
 
   const currentUrl = useRef<string | null | undefined>(null);
-  const activeLoadUrl = useRef<string | null>(null);
+  const activeLoad = useRef<{ id: number; url: string } | null>(null);
+  const lastLoadId = useRef(0);
   const pendingRouteUrl = useRef<string | null>(null);
 
   const [state, setState] = useState<DocState>({
@@ -111,10 +112,12 @@ export default (props: Props) => {
         return;
       }
       const fullUrl = UrlService.getUrlFromHref(targetUrl, entrypointUrl);
-      if (activeLoadUrl.current === fullUrl) {
+      if (activeLoad.current?.url === fullUrl) {
         return;
       }
-      activeLoadUrl.current = fullUrl;
+      activeLoad.current = { id: (lastLoadId.current += 1), url: fullUrl };
+      const loadId = activeLoad.current.id;
+      const isActiveLoad = () => activeLoad.current?.id === loadId;
       const params = props.route?.params ?? {};
 
       try {
@@ -124,10 +127,13 @@ export default (props: Props) => {
               ? params.delay
               : parseInt(params.delay, 10);
           await later(delay);
+          if (!isActiveLoad()) {
+            return;
+          }
         }
 
         const { doc, staleHeaderType } = await parser.loadDocument(fullUrl);
-        if (activeLoadUrl.current !== fullUrl) {
+        if (!isActiveLoad()) {
           return;
         }
 
@@ -165,21 +171,21 @@ export default (props: Props) => {
           handleError(new HvDocError('No root element found'), targetUrl);
         }
       } catch (err: unknown) {
-        if (activeLoadUrl.current !== fullUrl) {
+        if (!isActiveLoad()) {
           return;
         }
         // Error
         localDoc.current = undefined;
         handleError(err as Error, targetUrl);
       } finally {
-        if (activeLoadUrl.current === fullUrl) {
-          activeLoadUrl.current = null;
-        }
-        if (params.preloadScreen) {
-          removeElement(params.preloadScreen);
-        }
-        if (params.behaviorElementId) {
-          removeElement(params.behaviorElementId);
+        if (isActiveLoad()) {
+          activeLoad.current = null;
+          if (params.preloadScreen) {
+            removeElement(params.preloadScreen);
+          }
+          if (params.behaviorElementId) {
+            removeElement(params.behaviorElementId);
+          }
         }
       }
     },
