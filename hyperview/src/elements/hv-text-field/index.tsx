@@ -1,6 +1,6 @@
 import * as Behaviors from 'hyperview/src/services/behaviors';
 import * as Namespaces from 'hyperview/src/services/namespaces';
-import React, { MutableRefObject, useCallback, useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import {
   createProps,
   getNameValueFormInputValues,
@@ -77,9 +77,7 @@ const HvTextField = (props: HvComponentProps) => {
   };
 
   // eslint-disable-next-line react-hooks/rules-of-hooks
-  const textInputRef: MutableRefObject<TextInput | null> = useRef(
-    null as TextInput | null,
-  );
+  const textInputRef = useRef<ElementRef<typeof TextInput> | null>(null);
 
   // eslint-disable-next-line react-hooks/rules-of-hooks
   const prevDefaultValue = useRef<string | undefined>(defaultValue);

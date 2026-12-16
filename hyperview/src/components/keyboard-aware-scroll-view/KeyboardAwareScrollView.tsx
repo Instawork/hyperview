@@ -119,14 +119,17 @@ export default class KeyboardAwareScrollView extends PureComponent<
             : isFocusedFunc;
         if (isFocused) {
           queueMicrotask(() => {
-            this.keyboardAwareView
-              ?.getScrollResponder()
-              .scrollResponderScrollNativeHandleToKeyboard(
-                ReactNative.findNodeHandle(textInputRef),
-                this.props.scrollToInputAdditionalOffset ||
-                  defaultScrollToInputAdditionalOffset,
-                true,
-              );
+            const nodeHandle = ReactNative.findNodeHandle(textInputRef);
+            if (nodeHandle != null) {
+              this.keyboardAwareView
+                ?.getScrollResponder()
+                .scrollResponderScrollNativeHandleToKeyboard(
+                  nodeHandle,
+                  this.props.scrollToInputAdditionalOffset ||
+                    defaultScrollToInputAdditionalOffset,
+                  true,
+                );
+            }
           });
         }
         return isFocused;

@@ -56,4 +56,4 @@ export const getNativeTabItems = (props: HvComponentProps | undefined) => {
 export const isLiquidGlassSupported = (
   platformOS = Platform.OS,
   platformVersion = Platform.Version,
-) => platformOS === 'ios' && Number(platformVersion) >= 26;
+) => platformOS === 'ios' && parseInt(String(platformVersion), 10) >= 26;

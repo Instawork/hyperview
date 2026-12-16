@@ -17,5 +17,8 @@
   "devDependencies": {
     "@prettier/plugin-xml": "0.13.0",
     "prettier": "2.2.1"
+  },
+  "resolutions": {
+    "expo-dev-launcher@npm:~58.1.0": "patch:expo-dev-launcher@npm%3A58.1.0#~/.yarn/patches/expo-dev-launcher-npm-58.1.0-b134b5be6c.patch"
   }
 }

@@ -7,8 +7,10 @@ import {
 } from 'react-native';
 import React, { forwardRef, useCallback, useContext } from 'react';
 import { Context } from './context';
+import type { ElementRef } from 'react';
 // eslint-disable-next-line instawork/import-components
 import HVKeyboardAwareScrollView from 'hyperview/src/components/keyboard-aware-scroll-view';
+import type { ScrollViewProps } from 'react-native';
 
 export function withContext<T, P extends ScrollProps>(
   Component: React.ComponentType<P>,
@@ -59,9 +61,10 @@ export function withContext<T, P extends ScrollProps>(
 export const FlatList = withContext<RNFlatList, RNFlatList['props']>(
   RNFlatList,
 );
-export const ScrollView = withContext<RNScrollView, RNScrollView['props']>(
-  RNScrollView,
-);
+export const ScrollView = withContext<
+  ElementRef<typeof RNScrollView>,
+  ScrollViewProps
+>(RNScrollView);
 export const SectionList = withContext<RNSectionList, RNSectionList['props']>(
   RNSectionList,
 );
