@@ -46,39 +46,9 @@ jobs:
           working_directory: demo
           name: Demo - Validate XML
           command: pip install xmlschema; yarn test:validate-xml
-  deploy:
-    docker:
-      - image: cimg/python:3.12.14-node
-    steps:
-      - add_ssh_keys:
-          fingerprints:
-            - 'SHA256:efIwcAYspXfEF3arKOxCPis7fOPJ1SRlYKCx7AC+HoE'
-      - checkout
-      - run:
-          name: Enable corepack
-          command: sudo corepack enable
-      - run:
-          name: Node version
-          command: node --version
-      - run:
-          name: Install dependencies
-          command: yarn
-      - run:
-          working_directory: demo
-          name: Deploy
-          command: |
-            git config user.email "circleci@instawork.com"
-            git config user.name "CircleCI"
-            (yes || true) | yarn deploy
+
 workflows:
   version: 2
   test-pr:
     jobs:
       - test
-  deploy:
-    jobs:
-      - deploy:
-          filters:
-            branches:
-              only:
-                - master
