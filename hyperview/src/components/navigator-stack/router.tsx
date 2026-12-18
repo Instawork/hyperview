@@ -8,18 +8,6 @@ import type { StackNavigationState } from '@react-navigation/native';
 import { StackRouter } from '@react-navigation/native';
 import { buildRoutesFromDom } from './helpers';
 
-const getRouteUrl = (
-  params: object | undefined,
-  entrypointUrl: string | undefined,
-) => {
-  return params &&
-    'url' in params &&
-    typeof params.url === 'string' &&
-    params.url
-    ? NavigatorService.getUrlFromHref(params.url, entrypointUrl)
-    : undefined;
-};
-
 /**
  * Provides a custom stack router that allows us to set the initial route
  */
@@ -66,11 +54,11 @@ export const Router = (
        * Ignore key changes without a URL update
        */
       const routeKeyChanges = options.routeKeyChanges.filter(name => {
-        const existingUrl = getRouteUrl(
+        const existingUrl = NavigatorService.getRouteUrl(
           state.routes.find(route => route.name === name)?.params,
           stackOptions.entrypointUrl,
         );
-        const nextUrl = getRouteUrl(
+        const nextUrl = NavigatorService.getRouteUrl(
           options.routeParamList[name],
           stackOptions.entrypointUrl,
         );
