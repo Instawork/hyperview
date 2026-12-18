@@ -235,9 +235,8 @@ export default (props: Props) => {
         // Handle prop change
         loadUrl(props.url);
       }
+      currentUrl.current = props.url;
     }
-
-    currentUrl.current = props.url;
   }, [entrypointUrl, loadUrl, props, state.loadingUrl]);
 
   const getScreenState = useCallback(

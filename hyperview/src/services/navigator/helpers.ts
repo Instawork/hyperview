@@ -108,6 +108,21 @@ export const getUrlFromHref = (
 };
 
 /**
+ * Get the complete url from route params, if any
+ */
+export const getRouteUrl = (
+  params: object | undefined,
+  entrypointUrl: string | undefined,
+): string | undefined => {
+  return params &&
+    'url' in params &&
+    typeof params.url === 'string' &&
+    params.url
+    ? getUrlFromHref(params.url, entrypointUrl)
+    : undefined;
+};
+
+/**
  * If the params contain a url, ensure that it is valid
  */
 export const validateUrl = (action: NavAction, routeParams: RouteParams) => {

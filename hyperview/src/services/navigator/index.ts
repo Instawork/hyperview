@@ -9,6 +9,7 @@ export {
   getChildElements,
   getNavigatorById,
   getRouteById,
+  getRouteUrl,
   getSelectedNavRouteElement,
   getUrlFromHref,
   isDynamicRoute,

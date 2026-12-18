@@ -16,6 +16,7 @@ export type Props = {
 };
 
 export type TabOptions = TabRouterOptions & {
+  entrypointUrl: string | undefined;
   getDoc?: () => Document | undefined;
   id: string;
 };
