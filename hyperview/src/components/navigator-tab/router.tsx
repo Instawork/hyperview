@@ -35,9 +35,28 @@ export const Router = (options: TabOptions): ReturnType<typeof TabRouter> => {
       state: TabNavigationState<ParamListBase>,
       routerOptions: RouterRenameOptions,
     ) {
-      const { routeKeyChanges, routeParamList } = routerOptions;
-      if (!routeKeyChanges.length) {
-        return router.getStateForRouteNamesChange(state, routerOptions);
+      const { routeParamList, routeNames } = routerOptions;
+      /**
+       * Ignore route key changes where the mounted route already shows the target URL
+       */
+      const routeKeyChanges = routerOptions.routeKeyChanges.filter(
+        name =>
+          NavigatorService.getRouteUrl(
+            state.routes.find(route => route.name === name)?.params,
+            options.entrypointUrl,
+          ) !==
+          NavigatorService.getRouteUrl(
+            routeParamList[name],
+            options.entrypointUrl,
+          ),
+      );
+      const routeNamesChanged =
+        state.routeNames.length !== routeNames.length ||
+        state.routeNames.some(
+          (routeName, index) => routeName !== routeNames[index],
+        );
+      if (!routeNamesChanged && !routeKeyChanges.length) {
+        return state;
       }
       const nextState = router.getStateForRouteNamesChange(state, {
         ...routerOptions,

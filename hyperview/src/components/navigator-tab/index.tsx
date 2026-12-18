@@ -18,7 +18,7 @@ import { useHyperview } from 'hyperview/src/contexts/hyperview';
 
 const CustomTabNavigator = (props: Props) => {
   const { getSourceDoc } = useHvDocContext();
-  const { navigationComponents } = useHyperview();
+  const { entrypointUrl, navigationComponents } = useHyperview();
   const TabView = navigationComponents?.BottomTabView ?? BottomTabView;
   const { state, descriptors, navigation, render } = useNavigationBuilder<
     TabNavigationState<ParamListBase>,
@@ -29,6 +29,7 @@ const CustomTabNavigator = (props: Props) => {
   >(CustomTabRouter.Router, {
     backBehavior: props.backBehavior,
     children: props.children,
+    entrypointUrl,
     getDoc: () => getSourceDoc(),
     id: props.id,
     initialRouteName: props.initialRouteName,
