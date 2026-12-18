@@ -221,7 +221,11 @@ describe('HvDoc', () => {
       return null;
     };
 
-    const renderRouteDoc = (url: string, params: RouteParams) => (
+    const renderRouteDoc = (
+      url: string,
+      params: RouteParams,
+      hasElement = false,
+    ) => (
       <HyperviewContext.Provider
         value={{
           componentRegistry: new Components.Registry(),
@@ -236,6 +240,7 @@ describe('HvDoc', () => {
         <ElementCacheProvider>
           <Consumer />
           <HvDoc
+            hasElement={hasElement}
             navigationProvider={{} as NavigationProvider}
             route={{ key: 'route', name: 'route', params }}
             url={url}
@@ -270,6 +275,30 @@ describe('HvDoc', () => {
       await deferred.resolve(SECOND_URL, screenDoc('second'));
       expect(cache.getElement(1)).toBeUndefined();
       expect(cache.getElement(2)).toBeUndefined();
+    });
+
+    it('loads the url once an element-backed route becomes url-backed', async () => {
+      const view = await render(renderRouteDoc(FIRST_URL, {}, true));
+      expect(deferred.callsTo(FIRST_URL)).toBe(0);
+
+      await view.rerender(renderRouteDoc(FIRST_URL, {}));
+
+      await waitFor(() => {
+        expect(deferred.callsTo(FIRST_URL)).toBe(1);
+      });
+    });
+
+    it('loads the url once a substack route becomes url-backed', async () => {
+      const view = await render(
+        renderRouteDoc(FIRST_URL, { needsSubStack: true }),
+      );
+      expect(deferred.callsTo(FIRST_URL)).toBe(0);
+
+      await view.rerender(renderRouteDoc(FIRST_URL, {}));
+
+      await waitFor(() => {
+        expect(deferred.callsTo(FIRST_URL)).toBe(1);
+      });
     });
   });
 });
