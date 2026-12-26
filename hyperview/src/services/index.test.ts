@@ -93,6 +93,21 @@ describe('createProps', () => {
     expect(props).toHaveProperty('testID', 'myID');
   });
 
+  it.each([
+    ['number-of-lines="2"', 2],
+    ['numberOfLines="3"', 3],
+    ['number-of-lines="2" numberOfLines="3"', 2],
+    ['numberOfLines="3" number-of-lines="2"', 2],
+    ['number-of-lines="invalid"', 0],
+  ])('maps %s to a single numeric text prop', (attributes, lines) => {
+    const { documentElement } = parser.parseFromString(
+      `<text ${attributes}>Example</text>`,
+    );
+    const result = createProps(documentElement, styleSheets, {});
+    expect(result).toHaveProperty('numberOfLines', lines);
+    expect(result).not.toHaveProperty('number-of-lines');
+  });
+
   describe('collapsable attributes', () => {
     const styleSheets2 = Stylesheets.createStylesheets(
       parser.parseFromString('<doc></doc>'),

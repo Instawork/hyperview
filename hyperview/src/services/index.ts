@@ -5,7 +5,7 @@ import type {
   StyleSheet,
   StyleSheets,
 } from 'hyperview/src/types';
-import { NODE_TYPE } from 'hyperview/src/types';
+import { LOCAL_NAME, NODE_TYPE } from 'hyperview/src/types';
 
 /**
  * This file is currently a dumping place for every functions used accross
@@ -81,7 +81,6 @@ export const createProps = (
   stylesheets: StyleSheets,
   options: HvComponentOptions,
 ) => {
-  const numericRules = ['numberOfLines'];
   const booleanRules = [
     'adjustsFontSizeToFit',
     'allowFontScaling',
@@ -100,9 +99,14 @@ export const createProps = (
     if (attr) {
       if (attr.name === 'collapsable' || attr.name === 'collapsable-children') {
         // handled by createCollapsableProps
-      } else if (numericRules.indexOf(attr.name) >= 0) {
-        const intValue = parseInt(attr.value, 10);
-        props[attr.name] = intValue || 0;
+      } else if (
+        attr.name === 'number-of-lines' &&
+        element.localName === LOCAL_NAME.TEXT
+      ) {
+        props.numberOfLines = parseInt(attr.value, 10) || 0;
+      } else if (attr.name === 'numberOfLines') {
+        // Prefer number-of-lines regardless of XML attribute order.
+        props.numberOfLines ??= parseInt(attr.value, 10) || 0;
       } else if (booleanRules.indexOf(attr.name) >= 0) {
         props[attr.name] = attr.value === 'true';
       } else if (floatRules.indexOf(attr.name) >= 0) {
