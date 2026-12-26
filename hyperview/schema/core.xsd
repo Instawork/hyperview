@@ -938,6 +938,7 @@
   <xs:element name="text">
     <xs:complexType mixed="true">
       <xs:group ref="hv:textChildren" />
+      <xs:attribute name="number-of-lines" type="xs:positiveInteger" />
       <xs:attribute name="numberOfLines" type="xs:positiveInteger" />
       <xs:attribute name="style" type="hv:styleList" />
       <xs:attribute name="id" type="hv:ID" />
