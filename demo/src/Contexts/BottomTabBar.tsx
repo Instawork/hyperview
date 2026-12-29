@@ -27,12 +27,16 @@ const Context = createContext<{
   getElementProps:
     | ((navigator: string) => HvComponentProps | undefined)
     | undefined;
+  removeElementProps:
+    | ((navigator: string, props: HvComponentProps) => void)
+    | undefined;
   setElement: ((navigator: string, element: Element) => void) | undefined;
   setElementProps:
     | ((navigator: string, props: HvComponentProps) => void)
     | undefined;
 }>({
   getElementProps: undefined,
+  removeElementProps: undefined,
   setElement: undefined,
   setElementProps: undefined,
 });
@@ -66,6 +70,14 @@ const reducer: Reducer<State, Action> = (
           element,
         },
       };
+    case 'REMOVE_ELEMENT_PROPS': {
+      if (!props || state[navigator] !== props) {
+        return state;
+      }
+      const next = { ...state };
+      delete next[navigator];
+      return next;
+    }
     default:
       return state;
   }
@@ -103,8 +115,27 @@ export function BottomTabBarContextProvider(p: { children: React.ReactNode }) {
     },
     [dispatch],
   );
+  const removeElementProps = useCallback(
+    (navigator: string, props: HvComponentProps) => {
+      dispatch({
+        payload: {
+          navigator,
+          props,
+        },
+        type: 'REMOVE_ELEMENT_PROPS',
+      });
+    },
+    [dispatch],
+  );
   return (
-    <Context.Provider value={{ getElementProps, setElement, setElementProps }}>
+    <Context.Provider
+      value={{
+        getElementProps,
+        removeElementProps,
+        setElement,
+        setElementProps,
+      }}
+    >
       {p.children}
     </Context.Provider>
   );
