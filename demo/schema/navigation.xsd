@@ -48,4 +48,26 @@
   <xs:attributeGroup name="navAttributes">
     <xs:attribute name="role" type="nav:role" />
   </xs:attributeGroup>
+  <xs:element name="bottom-accessory">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:any minOccurs="0" maxOccurs="unbounded" />
+      </xs:sequence>
+      <xs:attribute name="id" type="hv:ID" form="unqualified" />
+    </xs:complexType>
+  </xs:element>
+  <xs:simpleType name="environment">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="regular" />
+      <xs:enumeration value="inline" />
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:element name="bottom-accessory-content">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:any minOccurs="0" maxOccurs="unbounded" />
+      </xs:sequence>
+      <xs:attribute name="environment" type="nav:environment" use="required" />
+    </xs:complexType>
+  </xs:element>
 </xs:schema>
