@@ -1,0 +1,47 @@
+<navigation:bottom-accessory
+  xmlns="https://hyperview.org/hyperview"
+  xmlns:navigation="https://hyperview.org/navigation"
+  id="bottom-accessory"
+>
+  <behavior
+    xmlns:alert="https://hyperview.org/hyperview-alert"
+    trigger="load"
+    action="alert"
+    alert:title="Accessory loaded"
+    alert:message="Accessory-level behaviors run once, in the screen tree."
+  >
+    <alert:option alert:label="OK" />
+  </behavior>
+  <navigation:bottom-accessory-content navigation:environment="regular">
+    <view
+      id="bottom-accessory-banner"
+      href="/hyperview/public/advanced/community/elements/bottom-accessory/detail.xml"
+      style="bottom-accessory-banner"
+    >
+      <image
+        source="/hyperview/public/assets/tab-icons/behaviors.png"
+        style="bottom-accessory-icon"
+      />
+      <view style="bottom-accessory-text">
+        <text style="bottom-accessory-title">Bottom accessory</text>
+        <text style="bottom-accessory-subtitle">Tap to open the details screen</text>
+      </view>
+      <view style="bottom-accessory-chevron">
+        {% include 'icons/chevron-right.svg' %}
+      </view>
+    </view>
+  </navigation:bottom-accessory-content>
+  <navigation:bottom-accessory-content navigation:environment="inline">
+    <view
+      id="bottom-accessory-banner/inline"
+      href="/hyperview/public/advanced/community/elements/bottom-accessory/detail.xml"
+      style="bottom-accessory-banner bottom-accessory-banner-inline"
+    >
+      <image
+        source="/hyperview/public/assets/tab-icons/behaviors.png"
+        style="bottom-accessory-icon-inline"
+      />
+      <text style="bottom-accessory-title bottom-accessory-text">Bottom accessory</text>
+    </view>
+  </navigation:bottom-accessory-content>
+</navigation:bottom-accessory>

@@ -1,0 +1,16 @@
+---
+permalink: "/advanced/community/elements/bottom-accessory/tab-2.xml"
+hv_title: "Bottom Accessory - Tab 2"
+hv_button_behavior: "back"
+---
+{% from 'macros/description/index.xml.njk' import description %}
+{% extends 'templates/base.xml.njk' %}
+
+{% block body %}
+  {% include 'templates/header.xml.njk' %}
+  <view scroll="true" style="flex-1">
+    {{ description('This screen has no bottom accessory, so the accessory hides on this tab.') }}
+    {% include 'templates/tab-scroll-content.xml.njk' %}
+  </view>
+  {% include './_tab-bar.xml.njk' %}
+{% endblock %}

@@ -1,0 +1,11 @@
+---
+permalink: "/advanced/community/elements/bottom-accessory/detail.xml"
+hv_title: "Bottom Accessory - Details"
+hv_button_behavior: "back"
+---
+{% from 'macros/description/index.xml.njk' import description %}
+{% extends 'templates/base.xml.njk' %}
+
+{% block container %}
+  {{ description('This screen has no bottom accessory, so the accessory hides while it is focused and returns when you go back.') }}
+{% endblock %}

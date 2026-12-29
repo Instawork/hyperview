@@ -1,6 +1,7 @@
 import type { HvComponentProps } from 'hyperview';
 import type { NativeTabBarItems } from './types';
 import { Platform } from 'react-native';
+import type { TabsBottomAccessoryEnvironment } from 'react-native-screens';
 import { getUrlFromHref } from 'hyperview';
 
 const getAttribute = (element: Element, name: string) => {
@@ -57,3 +58,24 @@ export const isLiquidGlassSupported = (
   platformOS = Platform.OS,
   platformVersion = Platform.Version,
 ) => platformOS === 'ios' && parseInt(String(platformVersion), 10) >= 26;
+
+export const getBottomAccessoryKey = (routeKey: string) =>
+  `bottom-accessory:${routeKey}`;
+
+export const getAccessoryContentElement = (
+  element: Element,
+  environment: TabsBottomAccessoryEnvironment,
+): Element | undefined => {
+  const contents = Array.from(
+    element.getElementsByTagNameNS(
+      element.namespaceURI,
+      'bottom-accessory-content',
+    ),
+  );
+  // Either environment falls back to the other when only one is defined.
+  return (
+    contents.find(
+      content => getAttribute(content, 'environment') === environment,
+    ) ?? contents[0]
+  );
+};

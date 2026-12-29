@@ -1,0 +1,30 @@
+---
+permalink: "/advanced/community/elements/bottom-accessory/tab-1.xml"
+hv_title: "Bottom Accessory - Tab 1"
+hv_button_behavior: "back"
+---
+{% from 'macros/description/index.xml.njk' import description %}
+{% extends 'templates/base.xml.njk' %}
+
+{% block styles %}
+  <style id="bottom-accessory-banner" flexDirection="row" alignItems="center" paddingHorizontal="16" paddingVertical="8" />
+  <style id="bottom-accessory-banner-inline" paddingHorizontal="12" paddingVertical="0" />
+  <style id="bottom-accessory-icon" width="28" height="28" marginRight="12" />
+  <style id="bottom-accessory-icon-inline" width="18" height="18" marginRight="8" />
+  <style id="bottom-accessory-text" flex="1" />
+  <style id="bottom-accessory-title" fontSize="15" fontWeight="600" color="#000000" />
+  <style id="bottom-accessory-subtitle" fontSize="13" color="#4E4D4D" />
+  <style id="bottom-accessory-chevron" width="16" height="16" />
+{% endblock %}
+
+{% block body %}
+  {% include 'templates/header.xml.njk' %}
+  <view scroll="true" style="flex-1">
+    {{ description('The bottom accessory belongs to this screen. On iOS 26 it shows above the native tab bar, and its inline content shows when the tab bar minimizes. Elsewhere its regular content renders below this screen\'s content.') }}
+    {{ description('Tap the accessory to push a screen without one: the accessory hides, then returns on back. Switch to tab 2 to hide it too.') }}
+    {{ description('Both content blocks are mounted at once, so they hold only display elements and press behaviors. Other behaviors, like the load alert, go on the accessory itself and run once.') }}
+    {% include 'templates/tab-scroll-content.xml.njk' %}
+  </view>
+  {% include './_accessory.xml.njk' %}
+  {% include './_tab-bar.xml.njk' %}
+{% endblock %}
