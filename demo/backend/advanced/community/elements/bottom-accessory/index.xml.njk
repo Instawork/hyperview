@@ -1,0 +1,21 @@
+---
+permalink: "/advanced/community/elements/bottom-accessory/index.xml"
+tags: "Advanced/Community/Elements"
+hv_title: "Bottom Accessory"
+hv_button_behavior: "back"
+---
+{# Tab 1 nests a stack, so a push inside the tab blurs the accessory's screen #}
+<doc xmlns="https://hyperview.org/hyperview">
+  <navigator id="bottom-accessory-stack" type="stack">
+    <nav-route id="bottom-accessory-tabs-route">
+      <navigator id="bottom-accessory-tabs-navigator" type="tab">
+        <nav-route id="bottom-accessory-tab-1">
+          <navigator id="bottom-accessory-tab-1-stack" type="stack">
+            <nav-route id="bottom-accessory-tab-1-root" href="/hyperview/public/advanced/community/elements/bottom-accessory/tab-1.xml"/>
+          </navigator>
+        </nav-route>
+        <nav-route id="bottom-accessory-tab-2" href="/hyperview/public/advanced/community/elements/bottom-accessory/tab-2.xml"/>
+      </navigator>
+    </nav-route>
+  </navigator>
+</doc>

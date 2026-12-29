@@ -1,0 +1,35 @@
+{% from 'macros/tabbar-bottom/index.xml.njk' import tabbar_bottom %}
+{% call tabbar_bottom("bottom-accessory-tabs-navigator") -%}
+  <navigation:bottom-tab-bar-item
+    navigation:route="bottom-accessory-tab-1"
+    navigation:label="Tab 1"
+    navigation:icon="/hyperview/public/assets/tab-icons/behaviors.png"
+    style="tabbar-bottom-tab"
+  >
+    <view style="tabbar-bottom-tab-content">
+      <view style="tabbar-bottom-tab-icon-selected">
+        {% include 'icons/behaviors-selected.svg' %}
+      </view>
+      <view style="tabbar-bottom-tab-icon">
+        {% include 'icons/behaviors.svg' %}
+      </view>
+      <text style="tabbar-bottom-tabbar-top-label">Tab 1</text>
+    </view>
+  </navigation:bottom-tab-bar-item>
+  <navigation:bottom-tab-bar-item
+    navigation:route="bottom-accessory-tab-2"
+    navigation:label="Tab 2"
+    navigation:icon="/hyperview/public/assets/tab-icons/advanced.png"
+    style="tabbar-bottom-tab"
+  >
+    <view style="tabbar-bottom-tab-content">
+      <view style="tabbar-bottom-tab-icon-selected">
+        {% include 'icons/advanced-selected.svg' %}
+      </view>
+      <view style="tabbar-bottom-tab-icon">
+        {% include 'icons/advanced.svg' %}
+      </view>
+      <text style="tabbar-bottom-tabbar-top-label">Tab 2</text>
+    </view>
+  </navigation:bottom-tab-bar-item>
+{%- endcall %}
